@@ -523,7 +523,7 @@ window.WavedState = (() => {
     get WALLPAPERS() { return window.WavedWallpaper.PRESETS; },
     get, set, on, emit, toast, getNotifications, clearNotifications, uptimeString, applyVisuals,
     cycleWallpaper, cycleClockFont, openInAboutBlank, openInBlob, isAlreadyCloaked, getCloakMeta,
-    exportData, importData, clearData, resetAll
+    exportData, importData, clearData, resetAll, cleanHtml: buildCleanCloakHtml
   };
 })();
 

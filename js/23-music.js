@@ -320,10 +320,37 @@
     return s.trim();
   }
 
+  // uploads are often called "Artist - Title" with a label or a channel as the artist
+  function songOf(tr) {
+    const raw = String(tr.title || ''), i = raw.search(/\s[-\u2013\u2014]\s/), by = leadArtist(tr.artist || '');
+    return i > 0 && cleanTrackName(raw.slice(i + 3)) ? { artist: leadArtist(raw.slice(0, i)), title: cleanTrackName(raw.slice(i + 3)) } : { artist: by, title: cleanTrackName(raw) };
+  }
+
+  // the whole music video. Only a real one: the song and the artist both match, it says it's the video, and it's about as long as the song.
+  const flat = x => ` ${String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  function isVideoOf(v, artist, title, dur) {
+    const t = flat(v.title), song = flat(title), who = flat(artist), len = Number(v.length) || 0;
+    if (!song.trim() || !who.trim() || !t.includes(song) || !(t.includes(who) || flat(v.by).replace(/ /g, '').includes(who.replace(/ /g, '')))) return false;
+    if (!/ (official|music|original) (\w+ )?video | official (hd|4k) | m v | mv | video (oficial|clip|officiel) | clip officiel /.test(t)) return false;
+    const other = t.match(/ (lyrics?|audio|visuali[sz]er|reaction|cover|karaoke|live|teaser|trailer|behind|making|slowed|sped|nightcore|8d|remix|instrumental|tutorial) /g) || [];
+    if (other.some(x => !song.includes(x))) return false;
+    return len > 60 && (!dur || Math.abs(len - dur) <= Math.max(45, dur * .35));
+  }
+  const VIDEO_HOSTS = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de'], fullCache = new Map();
+  async function fetchFullVideo(tr) {
+    if (!tr?.title || tr.localId) return null; const { artist, title } = songOf(tr), dur = Number(tr.duration) || 0, key = flat(artist) + '|' + flat(title); if (fullCache.has(key)) return fullCache.get(key);
+    const q = encodeURIComponent(`${artist} ${title} official music video`), J = (u, ms) => window.WavedNet.jsonSmart(u, ms);
+    const hit = list => { const v = list.slice(0, 12).filter(x => x.id && isVideoOf(x, artist, title, dur)); if (!v.length) throw new Error('none'); return dur ? v.sort((a, b) => Math.abs(a.length - dur) - Math.abs(b.length - dur))[0] : v[0]; };
+    const find = [...PIPED_APIS.map(b => J(`${b}/search?q=${q}&filter=videos`, 7000).then(d => hit((d?.items || []).map(x => ({ id: (/v=([\w-]{11})/.exec(x.url || '') || [])[1], title: x.title, by: x.uploaderName, length: x.duration }))))), ...VIDEO_HOSTS.map(b => J(`${b}/api/v1/search?q=${q}&type=video`, 7000).then(d => hit((Array.isArray(d) ? d : []).map(x => ({ id: /^[\w-]{11}$/.test(x.videoId || '') ? x.videoId : '', title: x.title, by: x.author, length: x.lengthSeconds })))))];
+    const v = await Promise.any(find).catch(() => null); if (!v) return null;
+    const rank = h => h > 1080 ? 9 : Math.abs(h - 720) / 100, urls = [], add = u => { if (/^https:/i.test(u || '') && !urls.includes(u)) urls.push(u); };   // picture only: the sound is the song you're already playing
+    await Promise.allSettled([...PIPED_APIS.map(b => J(`${b}/streams/${v.id}`, 9000).then(d => add((d?.videoStreams || []).filter(s => /mp4/i.test(s.mimeType || '') && /^avc/i.test(s.codec || 'avc') && s.height).sort((x, y) => rank(x.height) - rank(y.height))[0]?.url))), ...VIDEO_HOSTS.map(b => J(`${b}/api/v1/videos/${v.id}`, 9000).then(d => { const f = (d?.adaptiveFormats || []).filter(s => /^video\/mp4.*avc/i.test(s.type || '')).sort((x, y) => rank(parseInt(x.resolution)) - rank(parseInt(y.resolution)))[0]; if (f) add(`${b}/latest_version?id=${v.id}&itag=${encodeURIComponent(f.itag)}&local=true`); }))]);
+    const out = urls.length ? { id: key + '#full', url: urls[0], more: urls.slice(1), label: v.title, kind: 'full' } : null; if (out) { fullCache.set(key, out); if (fullCache.size > 60) fullCache.delete(fullCache.keys().next().value); } return out;
+  }
+
   async function fetchMusicVideos(tr) {
     if (!tr || !tr.title || tr.localId) return [];
-    const artist = leadArtist(tr.artist || '');
-    const title = cleanTrackName(tr.title);
+    const { artist, title } = songOf(tr);
     const key = `${artist.toLowerCase()}|${title.toLowerCase()}`;
     if (clipsCache.has(key)) return clipsCache.get(key);
 
@@ -591,9 +618,17 @@
 
       fetchMusicVideos(tr).then(clips => {
         if (seq !== this.seq) return;
-        this.currentClips = clips;
+        const full = this.currentClips.filter(c => c.kind === 'full');
+        this.currentClips = [...full, ...clips];
         this.clipIdx = 0;
-        window.WavedState.emit('music:clips', { track: tr, clips });
+        window.WavedState.emit('music:clips', { track: tr, clips: this.currentClips });
+      }).catch(() => { });
+      const st = window.WavedState.get('stage') || {};
+      if (st.background !== false && st.video !== false) fetchFullVideo(tr).then(v => {   // nothing is looked up when videos are switched off
+        if (!v || seq !== this.seq) return;
+        this.currentClips = [v, ...this.currentClips.filter(c => c.kind !== 'full')];
+        this.clipIdx = 0;
+        window.WavedState.emit('music:clips', { track: tr, clips: this.currentClips });
       }).catch(() => { });
 
       const tryDirect = (url, withCors) => new Promise(res => {
@@ -962,6 +997,12 @@
       if (!engine.currentClips.length) return;
       engine.clipIdx = ((i % engine.currentClips.length) + engine.currentClips.length) % engine.currentClips.length;
       window.WavedState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips, clipIdx: engine.clipIdx });
+    },
+    dropClip(url) {   // a video that won't play makes way for the next one
+      const i = engine.currentClips.findIndex(c => c.url === url); if (i < 0) return;
+      const gone = engine.currentClips[i]; if (gone.kind === 'full') for (const [k, v] of fullCache) if (v === gone) fullCache.delete(k);
+      engine.currentClips = engine.currentClips.filter(c => c !== gone); if (engine.clipIdx >= i) engine.clipIdx = Math.max(0, engine.clipIdx - (engine.clipIdx > i ? 1 : 0)); if (engine.clipIdx >= engine.currentClips.length) engine.clipIdx = 0;
+      window.WavedState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips });
     },
     fetchMusicVideos,
     toggle: () => engine.toggle(),

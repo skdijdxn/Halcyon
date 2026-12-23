@@ -137,13 +137,13 @@
         const path = 'C:\\files\\' + W, folder = p.main && p.main.includes('/') ? '/' + p.main.slice(0, p.main.lastIndexOf('/')) : '';
         const cmd = p.cmd || (/\.msi$/i.test(W) ? ['msiexec', '/i', path] : p.console ? ['wineconsole', 'cmd', '/k', path] : [path]);
         // keep: installed programs, saves and settings stay on the C: drive between runs
-        frame.contentWindow.postMessage({ type: 'exe:run', mode: p.mode, main: p.main, files: p.files || [], cmd, dir: p.files ? '/home/username/.wine/drive_c/files' + folder : '', width: 1024, height: 768, keep: true }, location.origin);
+        frame.contentWindow.postMessage({ type: 'exe:run', mode: p.mode, main: p.main, files: p.files || [], cmd, dir: p.files ? '/home/username/.wine/drive_c/files' + folder : '', width: 1024, height: 768, keep: true }, self.origin);
       }
       let stopping = false;
       async function stop(msg) {
         if (!frame || stopping) return; stopping = true;
         const f = frame;
-        if (!msg) await new Promise(res => { const t = setTimeout(res, 4000); const on = e => { if (e.source === f.contentWindow && e.data?.type === 'exe:stopped') { clearTimeout(t); removeEventListener('message', on); res(); } }; addEventListener('message', on); f.contentWindow?.postMessage({ type: 'exe:stop' }, location.origin); });
+        if (!msg) await new Promise(res => { const t = setTimeout(res, 4000); const on = e => { if (e.source === f.contentWindow && e.data?.type === 'exe:stopped') { clearTimeout(t); removeEventListener('message', on); res(); } }; addEventListener('message', on); f.contentWindow?.postMessage({ type: 'exe:stop' }, self.origin); });
         f.remove(); frame = null; running = null; stopping = false; window.__programRunning = false;
         if (gone) return;
         lib.hidden = false; $('.ex-run').hidden = true; win.setTitle('Windows Programs'); draw(msg || '');
@@ -172,7 +172,7 @@
       box.addEventListener('drop', e => { e.preventDefault(); if (!frame) { const g = fromDrop(e.dataTransfer); take(() => g); } });
       const params = p => { if (p?.files && !frame) take(async () => p.files); };
       draw().then(() => params(opts));
-      return { onParams: params, cleanup() { gone = true; window.__programRunning = false; if (frame) { const f = frame; f.contentWindow?.postMessage({ type: 'exe:stop' }, location.origin); f.remove(); frame = null; } removeEventListener('message', onMsg); } };
+      return { onParams: params, cleanup() { gone = true; window.__programRunning = false; if (frame) { const f = frame; f.contentWindow?.postMessage({ type: 'exe:stop' }, self.origin); f.remove(); frame = null; } removeEventListener('message', onMsg); } };
     }
   });
   window.HalcyonExe = { inspect, unzip, isProg };

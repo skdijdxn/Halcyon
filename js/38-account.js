@@ -130,7 +130,7 @@
   }
   // only right after opening, with nothing open, may newer data be put in place (the page then reloads by itself, once)
   const quiet = () => Date.now() - bornAt < 15000 && !sessionStorage.getItem('halcyon.reloaded') && !(window.WavedWM?.getWindows?.() || []).length;
-  function reload() { if (/^about:/.test(location.protocol)) return window.WavedDialog?.alert({ title: 'Open Halcyon again', message: 'Close this window and open Halcyon again to finish.' }); stopped = true; location.reload(); }
+  function reload() { stopped = true; clearTimeout(timer); return window.HalcyonUpdate.reopen(); }   // also works where the page has no address to reload (the launcher)
   let asked = 0;
   function offer() { if (Date.now() - asked < 60000) return; asked = Date.now(); ST()?.toast?.('Your account changed on another device.', { title: 'Halcyon', action: { label: 'Reload', run: reload }, ms: 20000 }); }
   function tick(now) { clearTimeout(timer); if (!stopped) timer = setTimeout(() => step().catch(e => { sync = nice(e).code === 'net' ? 'offline' : 'error'; emit(); }).finally(() => tick()), now ? 400 : 5000); }
@@ -255,7 +255,7 @@
     try {
       const who = await kget('who'), uid = await kget('uid'); if (!who?.uid || who.uid !== uid || !(await kget('dek')) || hint || ls.getItem(HINT)) return;
       const maps = []; for (const n of NAMES) maps.push([n, (await kget('base:' + n))?.map]); if (!maps.some(m => m[1])) return;
-      stopped = true; for (const [n, m] of maps) if (m) put(n, m); window.HalcyonLegal?.accept(); setHint(who); location.reload();
+      stopped = true; for (const [n, m] of maps) if (m) put(n, m); window.HalcyonLegal?.accept(); setHint(who); reload();
     } catch { }
   }
   async function init() {
@@ -270,8 +270,8 @@
     } catch (e) { const n = nice(e); if (n.code === 'again') return kicked(); sync = n.code === 'net' ? 'offline' : 'error'; emit(); setTimeout(() => { if (!F && !stopped) init(); }, 30000); }
   }
   // signed out from somewhere else (password changed, account removed): this device forgets the account too
-  async function kicked() { if (stopped) return; if (!ls.getItem(HINT)) { stopped = true; return location.reload(); } await leave();
-    sessionStorage.setItem('halcyon.kicked', '1'); location.reload(); }
+  async function kicked() { if (stopped) return; if (!ls.getItem(HINT)) { return reload(); } await leave();
+    sessionStorage.setItem('halcyon.kicked', '1'); reload(); }
 
   window.HalcyonAccount = Object.freeze({ info, checkPassword, signUp, signIn, useCode, startOver, cancel, signOut, forceOut, changePassword, newRecovery, deleteAccount, forgot, setProfile, saveNow: () => step(), reload });
   window.__halcyonAcct = Object.freeze({ links, saveLinks, songs, on: () => !!hint, ready: () => !!(hint && dek), MAX_LINKS });

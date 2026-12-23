@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '9.7';
+  const VERSION = '9.8';
   const ST = () => window.WavedState;
   const WM = () => window.WavedWM;
   const ui = n => window.WavedIcons.ui(n);
@@ -558,7 +558,7 @@
         + '<div class="set-sub">Shortcuts go to the page instead while you\u2019re clicked into a site, a game or Chat Hub.</div>';
     } else {
       pane.innerHTML = `
-        <div class="na-about"><span class="na-about-el"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span><div><h2>Halcyon</h2><p>Version ${VERSION}</p><p class="cr">${window.HalcyonLegal.mark()}</p></div></div>
+        <div class="na-about"><span class="na-about-el"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span><div><h2>Halcyon</h2><p>Version ${VERSION}</p><p class="cr">${window.HalcyonLegal.mark()}</p><p class="cr">Inspo from Sodium by Exvy</p></div></div>
         <div class="set-title">Storage in this browser</div>
         <div class="set-group">${[['Files', 'wavedos.fs'], ['Notes', 'wavedos.notes'], ['AI chats', 'wavedos.chat'], ['Game saves and lists', 'wavedos.g'], ['Everything else', '']].map(([n, p], i, a) => { const b = p ? lsBytes(p) : lsBytes() - a.slice(0, -1).reduce((s, x) => s + lsBytes(x[1]), 0); return row(n, '', `<span class="mono dim">${fmtBytes(b)}</span>`); }).join('')}
           ${row('Total, with uploads', 'Uploaded songs and backgrounds are kept separately and have much more room', '<span class="mono dim na-est">\u2026</span>')}</div>

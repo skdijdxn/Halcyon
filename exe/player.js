@@ -21,7 +21,7 @@
     const out = new Uint8Array(info.bytes);
     let got = 0;
     const part = async i => {
-      const url = new URL(`wine/system-${i}.bin`, location.href).href, at = i * info.part, len = Math.min(info.part, info.bytes - at);
+      const url = new URL(`wine/system-${i}.bin`, document.baseURI).href, at = i * info.part, len = Math.min(info.part, info.bytes - at);
       let r = await cache?.match(url), saved = !!r;
       if (!r) r = await fetch(url);
       if (!r.ok) throw new Error(`Part ${i + 1} of the Windows files is missing (system-${i}.bin).`);
@@ -96,7 +96,7 @@
     status('Starting DOS', 0.3);
     document.body.className = 'dos'; top2d.remove(); size(640, 480);
     await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'dos/emulators.js'; s.onload = res; s.onerror = () => rej(new Error('emulators.js is missing from exe/dos.')); document.head.append(s); });
-    const em = window.emulators; em.pathPrefix = new URL('dos/', location.href).href;
+    const em = window.emulators; em.pathPrefix = new URL('dos/', document.baseURI).href;
     // DOS only knows 8.3 names; the shell expands the short form of long ones by itself, but the folder has to be entered first
     const slash = main.lastIndexOf('/'), dir = slash < 0 ? '' : main.slice(0, slash).replace(/\//g, '\\'), exe = main.slice(slash + 1);
     const conf = `[sdl]\nautolock=false\n[dosbox]\nmachine=svga_s3\nmemsize=16\n[cpu]\ncore=auto\ncputype=auto\ncycles=auto\n[mixer]\nrate=44100\n[sblaster]\nsbtype=sb16\n[autoexec]\n@echo off\nmount c . > nul\nc:\ncls\n${dir ? `cd "${dir}"\n` : ''}${exe} ${args}\n`;

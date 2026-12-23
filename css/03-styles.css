@@ -41,7 +41,8 @@
   pointer-events: none !important;
 }
 
-.wos-window.min-hidden {
+/* Chat Hub keeps its size while minimized: at 0px tall its message list thinks it needs more messages and loads old ones until you’re far back in the chat */
+.wos-window.min-hidden:not(:has(.ich-frame)) {
   display: none !important;
 }
 

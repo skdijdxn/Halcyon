@@ -156,7 +156,7 @@ window.WavedWebApps = (() => {
           window.WavedBrowserHtml.get().then(html => {
             if (html && frame.isConnected) frame.srcdoc = html;
           }).catch(() => {
-            if (frame.isConnected) frame.src = './WavedOS/browser-update.html';
+            if (frame.isConnected) frame.src = './browser-update.html';
           });
         } else {
           frame.src = './browser-update.html';

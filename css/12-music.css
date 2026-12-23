@@ -55,12 +55,12 @@
 :root[data-icons="tiles"] :is(.dock-item[data-app-id]:not(.dock-webapp):not(.dock-add-webapp), .la-el) { color: #fff; background: linear-gradient(160deg, color-mix(in srgb, rgb(var(--ic)) 82%, #fff), rgb(var(--ic)) 50%, color-mix(in srgb, rgb(var(--ic)) 70%, #0a0612)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px rgba(0,0,0,.3); } :root[data-icons="tiles"] :is(.dock-item, .la-el) .ap { color: #fff; width: 58%; height: 58%; } :root[data-icons="tiles"] :is(.dock-item, .la-el) .ap .f { fill: rgba(255,255,255,.34) !important; }
 /* ---------- glass without live blur (Settings, Appearance) ---------- */
 #lock-screen.unlocked, #lock-screen.unlocked *, .dock-tooltip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } :root { --glass-img: var(--glass-wp, none); } :root.song-on { --glass-img: var(--glass-song, none); }
-:root[data-blur="fast"] :is(.tb-widget, .desk-widget, #dock, .wos-window, .sp-bar, .sp-card, .sq, .nc-info, #btn-unlock-avatar, #btn-unlock-guest, #lock-screen) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root[data-blur="fast"] :is(.tb-widget, .desk-widget, #dock, .wos-window, .sp-bar, .sp-card, .nc-info, #btn-unlock-avatar, #btn-unlock-guest, #lock-screen) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 :root[data-blur="fast"]:not([data-glass="solid"]) :is(.tb-widget, #dock, .sp-bar, .sp-card) { background: linear-gradient(rgba(var(--pal-rgb), .52), rgba(var(--pal-rgb), .52)), var(--glass-img) var(--glass-pos, 50%) / cover fixed, rgb(var(--pal-rgb)); }
 .wos-glass { display: none; position: absolute; inset: 0; z-index: -1; pointer-events: none; }   /* the glass picture on its own layer: on the window itself it was drawn again for every step of a drag */
 :root[data-blur="fast"]:not([data-glass="solid"]) .wos-glass { display: block; } :root[data-blur="fast"]:not([data-glass="solid"]) .wos-window { background: rgb(var(--pal-rgb)); }
 :root[data-blur="fast"]:not([data-glass="solid"]) :is(.wos-glass, .desk-widget) { background: linear-gradient(rgba(var(--pal-rgb), .76), rgba(var(--pal-rgb), .76)), var(--glass-img) var(--glass-pos, 50%) / cover, rgb(var(--pal-rgb)); }
-:root[data-blur="fast"] .sq { background: linear-gradient(140deg, rgba(255,255,255,.2), rgba(255,255,255,.02) 52%), linear-gradient(rgba(8,9,13,.4), rgba(8,9,13,.4)), var(--glass-img) center / cover, #16181e; } :root[data-blur="live"] :is(.sq, .sp-bar, .sp-card) { -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
+:root[data-blur="live"] :is(.sp-bar, .sp-card) { -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); }
 :root[data-blur="fast"] #lock-screen:not(.unlocked) { background: linear-gradient(rgba(5,7,11,.18), rgba(5,7,11,.18)), var(--glass-wp, none) var(--glass-pos, 50%) / cover; }
 .desk-widget.drag { will-change: transform; }
 
