@@ -239,7 +239,7 @@
         }
 
         else if (activeTab === 'desktop' || activeTab === 'keys' || activeTab === 'about') {
-          window.SodiumShell.settingsPane(activeTab, paneEl, renderPane);
+          window.HalcyonShell.settingsPane(activeTab, paneEl, renderPane);
         }
 
         else if (activeTab === 'proxy') {

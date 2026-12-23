@@ -94,7 +94,7 @@
       function drawRead() {
         const n = cur(); if (!n) return;
         let k = -1;
-        readEl.innerHTML = window.SodiumMarkdown(n.body || '_Nothing here yet._').replace(/<li>\[( |x|X)\]\s*/g, (_, c) => `<li class="n-todo"><input type="checkbox" data-k="${++k}" ${c === ' ' ? '' : 'checked'}> `);
+        readEl.innerHTML = window.HalcyonMarkdown(n.body || '_Nothing here yet._').replace(/<li>\[( |x|X)\]\s*/g, (_, c) => `<li class="n-todo"><input type="checkbox" data-k="${++k}" ${c === ' ' ? '' : 'checked'}> `);
       }
       function render() {
         const n = cur();

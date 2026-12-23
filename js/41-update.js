@@ -113,10 +113,10 @@ window.HalcyonUpdate = (() => {
   function ignore() { ignored = true; const b = box; box = null; b.classList.add('leaving'); setTimeout(() => b.remove(), 300); if (!homeless && next) refresh(next).catch(() => { }); }
   function show() {
     if (box || ignored || !next) return;
-    if (window.HalcyonGate?.open || document.getElementById('sodium-loader') || document.getElementById('na-picker')) return void setTimeout(show, 3000);   // not on top of the loading, log in or wallpaper screens
+    if (window.HalcyonGate?.open || document.getElementById('halcyon-loader') || document.getElementById('na-picker')) return void setTimeout(show, 3000);   // not on top of the loading, log in or wallpaper screens
     box = document.createElement('div'); box.id = 'hal-update'; box.dataset.naDyn = ''; box.setAttribute('role', 'status');
     box.innerHTML = '<span class="bird"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span><div class="say"><b></b><p>Reopening closes your windows.</p></div><div class="acts"><button type="button" class="go">Reopen now</button><button type="button">Ignore</button></div><i></i>';
-    box.querySelector('b').textContent = next.version && next.version !== window.SodiumShell?.VERSION ? `Halcyon ${next.version} is ready` : 'A Halcyon update is ready';
+    box.querySelector('b').textContent = next.version && next.version !== window.HalcyonShell?.VERSION ? `Halcyon ${next.version} is ready` : 'A Halcyon update is ready';
     const [a, b] = box.querySelectorAll('button'); a.onclick = update; b.onclick = ignore; b.title = 'You get it the next time you refresh or open Halcyon'; document.body.appendChild(box); quietLauncher();
   }
   async function check() {
@@ -127,7 +127,7 @@ window.HalcyonUpdate = (() => {
   function quietLauncher() { if (!frame) return; for (const n of host.document.querySelectorAll('body > div[role="status"]')) if (/^Halcyon has an update/.test(n.textContent) && (box || ignored || frame.__halFresh)) [...n.querySelectorAll('button')].pop()?.click(); }
 
   function init() {
-    try { if (sessionStorage.getItem(DONE)) { const ok = sessionStorage.getItem(DONE) === MINE; sessionStorage.removeItem(DONE); if (ok) setTimeout(() => ST()?.toast(`You\u2019re on version ${window.SodiumShell?.VERSION || ''} now.`, { title: 'Halcyon updated', duration: 5000 }), 3500); } } catch { }
+    try { if (sessionStorage.getItem(DONE)) { const ok = sessionStorage.getItem(DONE) === MINE; sessionStorage.removeItem(DONE); if (ok) setTimeout(() => ST()?.toast(`You\u2019re on version ${window.HalcyonShell?.VERSION || ''} now.`, { title: 'Halcyon updated', duration: 5000 }), 3500); } } catch { }
     if (location.protocol === 'file:') return;
     setTimeout(check, 15000); setInterval(check, EVERY); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60000) check(); });
     if (frame && kit) try { new MutationObserver(quietLauncher).observe(host.document.body, { childList: true }); } catch { }

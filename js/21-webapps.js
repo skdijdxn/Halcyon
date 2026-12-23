@@ -139,14 +139,14 @@ window.WavedWebApps = (() => {
 
         frame.addEventListener('load', () => {
           const flags = window.WavedState?.get?.('expFlags');
-          if (flags) send({ type: 'sodium:exp-flags', flags });
-          setTimeout(() => send({ type: 'sodium:webapp-mode', url: app.url, name: app.name }), 240);
+          if (flags) send({ type: 'halcyon:exp-flags', flags });
+          setTimeout(() => send({ type: 'halcyon:webapp-mode', url: app.url, name: app.name }), 240);
         });
 
-        container.querySelector('.wa-back')?.addEventListener('click', () => send({ type: 'sodium:webapp-cmd', cmd: 'back' }));
-        container.querySelector('.wa-fwd')?.addEventListener('click', () => send({ type: 'sodium:webapp-cmd', cmd: 'forward' }));
-        container.querySelector('.wa-reload')?.addEventListener('click', () => send({ type: 'sodium:webapp-cmd', cmd: 'reload' }));
-        container.querySelector('.wa-home')?.addEventListener('click', () => send({ type: 'sodium:webapp-cmd', cmd: 'navigate', url: app.url }));
+        container.querySelector('.wa-back')?.addEventListener('click', () => send({ type: 'halcyon:webapp-cmd', cmd: 'back' }));
+        container.querySelector('.wa-fwd')?.addEventListener('click', () => send({ type: 'halcyon:webapp-cmd', cmd: 'forward' }));
+        container.querySelector('.wa-reload')?.addEventListener('click', () => send({ type: 'halcyon:webapp-cmd', cmd: 'reload' }));
+        container.querySelector('.wa-home')?.addEventListener('click', () => send({ type: 'halcyon:webapp-cmd', cmd: 'navigate', url: app.url }));
         container.querySelector('.wa-open-br')?.addEventListener('click', () => window.WavedWM.open('browser', { url: app.url }));
         container.querySelector('.wa-unpin')?.addEventListener('click', async () => {
           if (await window.WavedDialog.confirm({ title: 'Remove Web App', message: `Remove "${app.name}" from your Web Apps?`, okText: 'Remove', danger: true })) removeApp(app.id);

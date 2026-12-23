@@ -11,7 +11,7 @@ window.WavedWM = (() => {
 
   // ---- window geometry helpers: free placement, smooth dragging, snapping, edge resizing ----
   const MIN_W = 360, MIN_H = 260, KEEP_X = 110, DOCK_GUARD = 72;
-  const GEO_KEY = 'sodium.wingeo.v1';
+  const GEO_KEY = 'halcyon.wingeo.v1';
   const reduceMotion = () => document.documentElement.dataset.anim === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const loadGeo = () => { try { return JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch { return {}; } };
   function saveGeo(rec) {
@@ -528,7 +528,7 @@ window.WavedWM = (() => {
     syncFullscreenBody();
     focus(id, { skipHistory: true });
     rec.el.querySelectorAll('iframe').forEach(f => {
-      try { f.contentWindow?.postMessage({ type: 'sodium:fullscreen-change', fullscreen: rec.maximized }, '*'); } catch { }
+      try { f.contentWindow?.postMessage({ type: 'halcyon:fullscreen-change', fullscreen: rec.maximized }, '*'); } catch { }
     });
   }
 

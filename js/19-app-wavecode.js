@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const IDE_KEY = 'wavedos.sodiumide.v1';
+  const IDE_KEY = 'wavedos.halcyonide.v1';
 
   const DEFAULT_FILES = {
     'index.html': `<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8" />\n  <link rel="stylesheet" href="style.css" />\n</head>\n<body>\n  <main class="card">\n    <h1>Halcyon IDE</h1>\n    <p id="out">Live preview is running.</p>\n    <button id="btn">Click me</button>\n  </main>\n  <script src="app.js"><\/script>\n</body>\n</html>\n`,

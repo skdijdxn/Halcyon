@@ -1,9 +1,9 @@
-/* Halcyon UI layer (js/32-sodium-ui.js): modern clock, dialogs, menus, dropdowns, form controls, tooltips, window and dock effects */
+/* Halcyon UI layer (js/32-ui.js): modern clock, dialogs, menus, dropdowns, form controls, tooltips, window and dock effects */
 
 /* ============================== Modern clock ============================== */
 /* Big Shoulders Display (SIL Open Font License, fonts/BigShouldersDisplay-OFL.txt), bundled so the clock looks right even when Google Fonts is blocked */
 @font-face {
-  font-family: "Sodium Clock";
+  font-family: "Halcyon Clock";
   src: url("../fonts/BigShouldersDisplay-clock.woff2") format("woff2");
   font-weight: 100 900;
   font-display: block;
@@ -40,7 +40,7 @@
 .nc-time {
   display: flex;
   align-items: center;
-  font-family: "Sodium Clock", "Big Shoulders Display", "Oswald", "Arial Narrow", sans-serif;
+  font-family: "Halcyon Clock", "Big Shoulders Display", "Oswald", "Arial Narrow", sans-serif;
   font-weight: 200;
   font-size: clamp(110px, 17vh, 210px);
   line-height: 0.86;

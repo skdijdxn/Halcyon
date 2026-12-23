@@ -161,7 +161,7 @@
   function lockScreen() {
     closeAllMenus();
     closeSpotlight();
-    window.SodiumShell?.closeAll?.();
+    window.HalcyonShell?.closeAll?.();
     isLocked = true;
     document.getElementById('lock-screen')?.classList.remove('unlocked');
     const shell = document.getElementById('desktop-shell');
@@ -179,7 +179,7 @@
     launch.className = 'dock-item dock-launch';
     launch.setAttribute('aria-label', 'All apps');
     launch.innerHTML = `<span class="dock-tooltip">All apps</span>${window.WavedIcons.app('launcher')}`;
-    launch.addEventListener('click', e => { e.stopPropagation(); window.SodiumShell?.toggleLauncher(); });
+    launch.addEventListener('click', e => { e.stopPropagation(); window.HalcyonShell?.toggleLauncher(); });
     dock.appendChild(launch);
 
     const appendAppBtn = (app, customIconHtml = '') => {
@@ -200,7 +200,7 @@
           window.WavedWM.open(app.id);
         }
       });
-      // right-click is handled by Halcyon's own context menu (js/32-sodium-ui.js)
+      // right-click is handled by Halcyon's own context menu (js/32-ui.js)
       dock.appendChild(btn);
     };
 
@@ -264,7 +264,7 @@
     const ctx = document.getElementById('context-menu');
     if (ctx) ctx.hidden = true;
     window.WavedControlCenter?.close?.();
-    window.SodiumShell?.closePopovers?.();
+    window.HalcyonShell?.closePopovers?.();
   }
 
   function runAction(action) {
@@ -281,7 +281,7 @@
         break;
       case 'pick-wallpaper': window.HalcyonVideo?.openPicker(); break;
       case 'about': window.WavedWM.open('settings', { tab: 'about' }); break;
-      case 'launcher': window.SodiumShell?.toggleLauncher(true); break;
+      case 'launcher': window.HalcyonShell?.toggleLauncher(true); break;
       case 'shortcuts': window.WavedWM.open('settings', { tab: 'keys' }); break;
       case 'open-settings-desktop': window.WavedWM.open('settings', { tab: 'desktop' }); break;
       case 'app-hide': if (cur) window.WavedWM.getWindows().filter(w => w.app.id === cur.app.id).forEach(w => window.WavedWM.minimize(w.id)); break;
@@ -291,7 +291,7 @@
       case 'snap-left': if (cur) window.WavedWM.snapTo(cur.id, 'left'); break;
       case 'snap-right': if (cur) window.WavedWM.snapTo(cur.id, 'right'); break;
       case 'win-center': if (cur) window.WavedWM.centerWindow(cur.id); break;
-      case 'overview': window.SodiumShell?.toggleOverview(true); break;
+      case 'overview': window.HalcyonShell?.toggleOverview(true); break;
       case 'tile-windows': window.WavedWM.tileWindows(); break;
       case 'cascade-windows': window.WavedWM.cascadeWindows(); break;
       case 'minimize-all': window.WavedWM.minimizeAll(); break;
@@ -364,7 +364,7 @@
     const resEl = document.getElementById('spotlight-results');
     if (!resEl) return;
     const q = query.trim().toLowerCase();
-    spotItems = window.SodiumShell?.searchItems ? window.SodiumShell.searchItems(query, buildPaletteItems()) : buildPaletteItems().filter(it => !q || it.title.toLowerCase().includes(q) || it.keys.includes(q));
+    spotItems = window.HalcyonShell?.searchItems ? window.HalcyonShell.searchItems(query, buildPaletteItems()) : buildPaletteItems().filter(it => !q || it.title.toLowerCase().includes(q) || it.keys.includes(q));
     spotIdx = Math.max(0, Math.min(spotIdx, Math.max(0, spotItems.length - 1)));
     resEl.innerHTML = '';
 
@@ -442,7 +442,7 @@
       window.WavedState.set({ clock24h: !window.WavedState.get('clock24h') });
       updateClocks();
     };
-    document.getElementById('tb-clock-btn')?.addEventListener('click', e => { e.stopPropagation(); const was = window.SodiumShell?.calendarOpen; closeAllMenus(); if (!was) window.SodiumShell?.toggleCalendar(); });
+    document.getElementById('tb-clock-btn')?.addEventListener('click', e => { e.stopPropagation(); const was = window.HalcyonShell?.calendarOpen; closeAllMenus(); if (!was) window.HalcyonShell?.toggleCalendar(); });
     document.getElementById('desktop-ascii-clock')?.addEventListener('click', toggle24);
     document.getElementById('desktop-nc-time')?.addEventListener('click', toggle24);
     document.getElementById('tb-music-pill')?.addEventListener('click', () => {
@@ -524,7 +524,7 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlockGuest(); }
         return;
       }
-      if (window.SodiumShell?.onKey?.(e)) return;
+      if (window.HalcyonShell?.onKey?.(e)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         const bd = document.getElementById('spotlight-backdrop');
@@ -548,7 +548,7 @@
     window.WavedState.on('change', updateClocks);
     window.WavedState.on('os:lock', lockScreen);
 
-    if (window.__SODIUM_SKIP_LOCK || window.WavedState.isAlreadyCloaked() || location.hash === '#cloaked') {
+    if (window.__HALCYON_SKIP_LOCK || window.WavedState.isAlreadyCloaked() || location.hash === '#cloaked') {
       unlockGuest();
     }
   }

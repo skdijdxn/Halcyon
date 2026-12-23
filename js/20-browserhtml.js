@@ -57,7 +57,7 @@
       const pushExpFlags = () => {
         const flags = window.WavedState?.get?.('expFlags');
         if (flags && typeof flags === 'object') {
-          sendToBrowser({ type: 'sodium:exp-flags', flags });
+          sendToBrowser({ type: 'halcyon:exp-flags', flags });
         }
       };
 
@@ -67,12 +67,12 @@
         if (pendingGame) {
           const g = pendingGame;
           pendingGame = null;
-          setTimeout(() => sendToBrowser({ type: 'sodium:launch-game', game: g }), 260);
+          setTimeout(() => sendToBrowser({ type: 'halcyon:launch-game', game: g }), 260);
         }
         if (pendingUrl) {
           const u = pendingUrl;
           pendingUrl = '';
-          setTimeout(() => sendToBrowser({ type: 'sodium:navigate', url: u }), 260);
+          setTimeout(() => sendToBrowser({ type: 'halcyon:navigate', url: u }), 260);
         }
       });
 
@@ -93,11 +93,11 @@
       return {
         onParams(p) {
           if (p && p.game) {
-            if (frameReady) sendToBrowser({ type: 'sodium:launch-game', game: p.game });
+            if (frameReady) sendToBrowser({ type: 'halcyon:launch-game', game: p.game });
             else pendingGame = p.game;
           }
           if (p && p.url) {
-            if (frameReady) sendToBrowser({ type: 'sodium:navigate', url: p.url });
+            if (frameReady) sendToBrowser({ type: 'halcyon:navigate', url: p.url });
             else pendingUrl = p.url;
           }
         },

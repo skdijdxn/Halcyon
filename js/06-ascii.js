@@ -160,11 +160,11 @@ window.WavedASCII = (() => {
     ];
 
     const info = [
-      `${B}${C}${user}${W}@${C}sodium${R}`,
+      `${B}${C}${user}${W}@${C}halcyon${R}`,
       `${D}────────────────────────────${R}`,
       `${B}${C}OS${R}: ${W}Halcyon x86_64${R}`,
       `${B}${C}Host${R}: ${W}Halcyon${R}`,
-      `${B}${C}Kernel${R}: ${W}Quantum 6.12.0-sodium${R}`,
+      `${B}${C}Kernel${R}: ${W}Quantum 6.12.0-halcyon${R}`,
       `${B}${C}Uptime${R}: ${W}${uptime || '00:01'}${R}`,
       `${B}${C}Shell${R}: ${W}bash 5.2${R}`,
       `${B}${C}DE${R}: ${W}Halcyon Glass${R}`,

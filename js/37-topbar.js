@@ -1,7 +1,7 @@
 // The top bar's moving parts: the island in the middle (clock, music, timers, messages) and the unlock animation.
 (() => {
   'use strict';
-  const ST = window.WavedState, S = window.SodiumShell, WM = window.WavedWM, $ = id => document.getElementById(id);
+  const ST = window.WavedState, S = window.HalcyonShell, WM = window.WavedWM, $ = id => document.getElementById(id);
   const calm = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function clock() {
@@ -61,7 +61,7 @@
   }
   // after logging in or making an account: your picture and name first, then the desktop
   async function welcome(who, face, go) {
-    for (let i = 0; i < 200 && $('sodium-loader') && !$('sodium-loader').classList.contains('sl-out'); i++) await wait(50);   // not while the loading screen is still up
+    for (let i = 0; i < 200 && $('halcyon-loader') && !$('halcyon-loader').classList.contains('sl-out'); i++) await wait(50);   // not while the loading screen is still up
     if (calm()) return go(); hello?.remove(); hello = layer(`<div class="ne-hi"><span class="ne-face">${face}<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48.500" pathLength="1"/></svg></span><b class="ne-text"></b><p class="ne-text">Getting your things ready</p></div>`); hello.querySelector('b.ne-text').textContent = `Welcome, ${who}`; await wait(1750); go(); setTimeout(() => { hello?.remove(); hello = null; }, 200);
   }
   window.HalcyonMotion = { unlock, welcome };

@@ -260,7 +260,7 @@
     const presets = window.WavedWallpaper?.PRESETS || [];
     return [
       { row: [
-        { label: 'Apps', icon: ic('grid'), action: () => window.SodiumShell?.toggleLauncher(true) },
+        { label: 'Apps', icon: ic('grid'), action: () => window.HalcyonShell?.toggleLauncher(true) },
         { label: 'Files', icon: appIc('files'), action: () => wm.open('files') },
         { label: 'Terminal', icon: appIc('terminal'), action: () => wm.open('terminal') },
         { label: 'Settings', icon: appIc('settings'), action: () => wm.open('settings') }
@@ -288,11 +288,11 @@
         ]
       },
       {
-        label: 'Widgets', icon: appIc('widgets'), submenu: (window.SodiumShell?.WIDGETS || []).map(w => ({ label: w.name, checked: !!st.widgets?.[w.id], action: () => window.SodiumShell.toggleWidget(w.id) }))
+        label: 'Widgets', icon: appIc('widgets'), submenu: (window.HalcyonShell?.WIDGETS || []).map(w => ({ label: w.name, checked: !!st.widgets?.[w.id], action: () => window.HalcyonShell.toggleWidget(w.id) }))
       },
       {
         label: 'Windows', icon: ic('split'), disabled: !wins.length, submenu: [
-          { label: 'Overview', icon: ic('expand'), hint: 'F3', action: () => window.SodiumShell?.toggleOverview(true) },
+          { label: 'Overview', icon: ic('expand'), hint: 'F3', action: () => window.HalcyonShell?.toggleOverview(true) },
           { label: 'Tile Windows', icon: ic('grid'), action: () => wm.tileWindows() },
           { label: 'Cascade Windows', icon: ic('list'), action: () => wm.cascadeWindows() },
           { label: 'Minimize All', icon: ic('mini'), action: () => wm.minimizeAll() },
@@ -325,7 +325,7 @@
         { label: 'Move Right', icon: ic('fwd'), action: () => moveDock(id, 1) },
         { label: 'Reset Dock', icon: ic('reload'), action: () => { ST().set({ dockOrder: null, dockExtra: [], dockHidden: [] }); ST().emit('dock:refresh'); } });
       const kept = dockRegion().some(x => x.dataset?.appId === id);
-      items.push({ label: kept ? 'Remove from Dock' : 'Keep in Dock', icon: ic(kept ? 'close' : 'pin'), action: () => window.SodiumShell.pinToDock(id, !kept) });
+      items.push({ label: kept ? 'Remove from Dock' : 'Keep in Dock', icon: ic(kept ? 'close' : 'pin'), action: () => window.HalcyonShell.pinToDock(id, !kept) });
     }
     if (app.isWebApp) {
       const meta = app.webAppMeta || {};
@@ -368,7 +368,7 @@
     if (t.closest('.pt-canvas')) { e.preventDefault(); return; }
     if (t.closest('#na-launcher')) { const tile = t.closest('[data-app-id]'); if (tile) { const it = dockItems(tile); if (it) return show(it); } e.preventDefault(); return; }
     const wdg = t.closest('.desk-widget');
-    if (wdg) return show([{ label: 'Remove Widget', icon: ic('close'), action: () => window.SodiumShell.toggleWidget(wdg.dataset.widget) }, { label: 'Reset Positions', icon: ic('reload'), action: () => window.SodiumShell.resetWidgets() }, 'sep', { label: 'Widget Settings\u2026', icon: ic('sliders'), action: () => WM().open('settings', { tab: 'desktop' }) }]);
+    if (wdg) return show([{ label: 'Remove Widget', icon: ic('close'), action: () => window.HalcyonShell.toggleWidget(wdg.dataset.widget) }, { label: 'Reset Positions', icon: ic('reload'), action: () => window.HalcyonShell.resetWidgets() }, 'sep', { label: 'Widget Settings\u2026', icon: ic('sliders'), action: () => WM().open('settings', { tab: 'desktop' }) }]);
 
     const dockBtn = t.closest('#dock .dock-item[data-app-id]');
     if (dockBtn) { const it = dockItems(dockBtn); if (it) return show(it); e.preventDefault(); return; }

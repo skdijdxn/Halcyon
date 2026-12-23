@@ -86,7 +86,7 @@
     if (k === 'halcyon.profile') return 'profile'; if (k === 'halcyon.links') return 'links';
     if (/^waved_gsave_|^waved_(fav|recent)_games/.test(k)) return 'games'; if (WEB.test(k)) return 'settings';
     if (!k.startsWith('wavedos.') || SKIP.test(k)) return '';
-    const n = k.slice(8); return /^(notes|sticky)/.test(n) ? 'notes' : /^(tasks|timers|alarms)/.test(n) ? 'tasks' : /^fs/.test(n) ? 'files' : /^sodiumide/.test(n) ? 'code' : /^music/.test(n) ? 'music' : /^(games|gsave)/.test(n) ? 'games' : /^chat/.test(n) ? 'chat' : 'settings';
+    const n = k.slice(8); return /^(notes|sticky)/.test(n) ? 'notes' : /^(tasks|timers|alarms)/.test(n) ? 'tasks' : /^fs/.test(n) ? 'files' : /^halcyonide/.test(n) ? 'code' : /^music/.test(n) ? 'music' : /^(games|gsave)/.test(n) ? 'games' : /^chat/.test(n) ? 'chat' : 'settings';
   }
   function collect() { const out = Object.fromEntries(NAMES.map(n => [n, {}])); for (let i = 0; i < ls.length; i++) { const k = ls.key(i), n = boxOf(k); if (n) out[n][k] = ls.getItem(k); } return out; }
   const str = m => JSON.stringify(Object.keys(m).sort().map(k => [k, m[k]]));
@@ -204,7 +204,7 @@
   async function leave() {   // everything of this account goes off the device
     stopped = true; clearTimeout(timer); unlisten?.(); const wp = ST()?.get('wallpaper'), uid = hint?.uid, guest = await kget('guest').catch(() => null);
     await window.WavedMusic?.uploads?.forget?.(uid).catch(() => { }); try { window.__wavedStandalone?.clearSession?.(); } catch { }
-    if (!/"wallpaper":"custom"/.test(guest?.settings?.['wavedos.state.v5'] || '')) indexedDB.deleteDatabase('sodium-wallpaper');
+    if (!/"wallpaper":"custom"/.test(guest?.settings?.['wavedos.state.v5'] || '')) indexedDB.deleteDatabase('halcyon-wallpaper');
     for (const n of NAMES) put(n, guest?.[n] || {});
     if (!ls.getItem('wavedos.state.v5')) ls.setItem('wavedos.state.v5', JSON.stringify({ pickedWallpaper: true, themeId: 'auto', ...(wp && wp !== 'custom' ? { wallpaper: wp } : {}), _uiV2: true, _uiV3: true, _uiV55: true, _uiV8: true, _uiV9: true, _uiV10: true }));   // an account made on this device has no guest look to go back to: start clean, but not on the first-visit screen
     await kclear().catch(() => { }); dek = null; setHint(null); ls.setItem('halcyon.ich.fresh', '1'); sessionStorage.removeItem('halcyon.reloaded'); sync = 'off'; emit();

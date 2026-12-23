@@ -42,7 +42,7 @@ window.HalcyonVideo = (() => {
   }
 
   /* ---------- playing ---------- */
-  const ready = () => { window.__SODIUM_WP_READY = 1; window.__SL?.set?.('wallpaper'); };
+  const ready = () => { window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper'); };
   function paused() { return document.hidden || window.__programRunning || document.body.classList.contains('has-fullscreen-win') || (window.WavedWallpaper?.covered && !picker); }
   function sync() { if (!vid) return; if (paused()) vid.pause(); else if (vid.paused) vid.play().catch(() => { }); }
 
@@ -165,7 +165,7 @@ window.HalcyonVideo = (() => {
       else if (e.key === 'Escape' && !first) close(false);
       else if (e.key === 'Tab') { const f = [...picker.querySelectorAll('.pk-cancel, .pk-login, .pk-ok, .pk-card[tabindex="0"]')], n = f.indexOf(document.activeElement); e.preventDefault(); f[(n + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
     });
-    if (first && ST().get('themeId') === 'sodium') ST().set({ themeId: 'auto' });   // the old default colour: follow the wallpaper from now on
+    if (first && ST().get('themeId') === 'amber') ST().set({ themeId: 'auto' });   // the old default colour: follow the wallpaper from now on
     pick(all.some(p => p.id === before.wallpaper) ? before.wallpaper : all[Math.floor(Math.random() * all.length)].id, true);
     requestAnimationFrame(() => requestAnimationFrame(() => picker?.classList.add('on')));
   }

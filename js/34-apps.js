@@ -1,7 +1,7 @@
 // Calculator, Tasks, Clock, Paint, Weather, Activity, and the Terminal's built-in shell.
 (() => {
   'use strict';
-  const S = window.SodiumShell, { Tasks, Timers, store, uid, dayKey, mmss, calc, fmtNum, fmtBytes, lsBytes, esc } = S;
+  const S = window.HalcyonShell, { Tasks, Timers, store, uid, dayKey, mmss, calc, fmtNum, fmtBytes, lsBytes, esc } = S;
   const ST = window.WavedState, WM = window.WavedWM, ui = n => window.WavedIcons.ui(n);
   const reg = d => WM.registerApp({ short: d.name, title: d.name, ...d });
   const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); };
@@ -383,5 +383,5 @@ Handy     task <text>  timer <minutes> [label]  calc <sum>  date  uptime  whoami
       return false;
     }
   };
-  window.SodiumSh = sh;
+  window.HalcyonSh = sh;
 })();

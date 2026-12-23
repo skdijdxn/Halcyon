@@ -1,7 +1,7 @@
 // Windows Programs: keeps .exe files in a library (IndexedDB) and runs them in exe/player.html.
 (() => {
   'use strict';
-  const S = window.SodiumShell, { esc, uid, fmtBytes } = S, ST = window.WavedState, WM = window.WavedWM, ui = n => window.WavedIcons.ui(n);
+  const S = window.HalcyonShell, { esc, uid, fmtBytes } = S, ST = window.WavedState, WM = window.WavedWM, ui = n => window.WavedIcons.ui(n);
 
   /* ---------- library ---------- */
   let dbp;

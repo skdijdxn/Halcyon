@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '9.8';
+  const VERSION = '9.9';
   const ST = () => window.WavedState;
   const WM = () => window.WavedWM;
   const ui = n => window.WavedIcons.ui(n);
@@ -599,7 +599,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.SodiumShell = {
+  window.HalcyonShell = {
     VERSION, WIDGETS, KEYS, Tasks, Timers, store, uid, dayKey, mmss, chime, calc, fmtNum, fmtBytes, lsBytes, esc, score,
     toggleLauncher, toggleOverview, toggleCalendar, closePopovers, closeAll, searchItems, onKey, settingsPane,
     pinToDock, toggleWidget, resetWidgets,

@@ -54,7 +54,7 @@
     return out.join('').replace(/@@CODE(\d+)@@/g, (_, n) => blocks[Number(n)] || '') || '<p></p>';
   }
 
-  window.SodiumMarkdown = renderMarkdown;
+  window.HalcyonMarkdown = renderMarkdown;
 
   function loadStore() {
     try {

@@ -3,7 +3,7 @@
   'use strict';
 
   const FS_KEY = 'wavedos.fs.v1';
-  const IDE_KEY = 'wavedos.sodiumide.v1';
+  const IDE_KEY = 'wavedos.halcyonide.v1';
   const NOTES_KEY = 'wavedos.notes.v1';
 
   const DEFAULT_FS = {

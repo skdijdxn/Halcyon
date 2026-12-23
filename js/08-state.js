@@ -8,7 +8,7 @@ window.WavedState = (() => {
 
   const THEMES = [
     { id: 'auto', name: 'Wallpaper', bg: '#13100d', acc: '#ffb35c' },
-    { id: 'sodium', name: 'Amber', bg: '#13100d', acc: '#ffb35c' },
+    { id: 'amber', name: 'Amber', bg: '#13100d', acc: '#ffb35c' },
     { id: 'halcyon', name: 'Blue', bg: '#16181d', acc: '#2f9bf0' },
     { id: 'graphite', name: 'Graphite', bg: '#18191b', acc: '#9aa0a8' },
     { id: 'mono', name: 'Mono', bg: '#0c0e14', acc: '#ffffff' },
@@ -169,13 +169,13 @@ window.WavedState = (() => {
       if (!raw._uiV3) { merged.clock24h = true; merged._uiV3 = true; }
       // v5.5: colour themes work now; people on the old defaults get the new look once
       if (!raw._uiV55) {
-        if (!raw.themeId || raw.themeId === 'mono') merged.themeId = 'sodium';
+        if (!raw.themeId || raw.themeId === 'mono') merged.themeId = 'amber';
         if (!raw.wallpaper || merged.wallpaper === 'aurora') merged.wallpaper = 'vapor';
         merged._uiV55 = true;
       }
       // anyone who opened the short-lived blue version goes back to the amber look, unless they had changed it themselves
       if (raw._uiV7 && !raw._uiV8) {
-        if (merged.themeId === 'halcyon') merged.themeId = 'sodium';
+        if (merged.themeId === 'halcyon') merged.themeId = 'amber';
         if (merged.wallpaper === 'bay') merged.wallpaper = 'vapor';
         if (merged.clockStyle === 'classic') { merged.clockStyle = 'modern'; merged.clockColor = 'copper'; }
       }
@@ -417,14 +417,14 @@ window.WavedState = (() => {
       const iEl = head.querySelector('link[rel="icon"]');
       if (iEl && icon) iEl.setAttribute('href', icon);
       const flag = document.createElement('script');
-      flag.textContent = 'window.__SODIUM_IN_CLOAK=1;window.__SODIUM_SKIP_LOCK=1;';
+      flag.textContent = 'window.__HALCYON_IN_CLOAK=1;window.__HALCYON_SKIP_LOCK=1;';
       head.insertBefore(flag, head.firstChild);
     }
     return '<!doctype html>' + clone.outerHTML;
   }
 
   function isAlreadyCloaked() {
-    return !!(window.__SODIUM_IN_CLOAK || location.href === 'about:blank' || location.protocol === 'blob:');
+    return !!(window.__HALCYON_IN_CLOAK || location.href === 'about:blank' || location.protocol === 'blob:');
   }
 
   function normalizeRedirectUrl(raw) {

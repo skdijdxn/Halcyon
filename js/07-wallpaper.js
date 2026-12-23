@@ -164,7 +164,7 @@ window.WavedWallpaper = (() => {
       return col;
     }
 
-    // low-pressure sodium street lamps in fog: one near lamp, two far ones, drifting haze, and a wet road that holds the light
+    // amber street lamps in fog: one near lamp, two far ones, drifting haze, and a wet road that holds the light
     vec3 renderVapor(vec2 p, float t) {
       float ts = t * 0.05;
       float ar = u_res.x / min(u_res.x, u_res.y);
@@ -368,7 +368,7 @@ window.WavedWallpaper = (() => {
     const dpr = gl.canvas.width / Math.max(1, window.innerWidth);
     gl.uniform2f(uMouse, mouseX * dpr, (window.innerHeight - mouseY) * dpr);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!window.__SODIUM_WP_READY) { window.__SODIUM_WP_READY = 1; window.__SL?.set?.('wallpaper'); }
+    if (!window.__HALCYON_WP_READY) { window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper'); }
   }
 
   function startShader(canvas, mode) {
@@ -392,11 +392,11 @@ window.WavedWallpaper = (() => {
   }
 
   // uploads live in IndexedDB (localStorage is far too small for photos and videos)
-  const idb = () => new Promise((res, rej) => {
-    const r = indexedDB.open('sodium-wallpaper', 1);
+  const idb = () => window.HalcyonMoved('halcyon-wallpaper').then(() => new Promise((res, rej) => {
+    const r = indexedDB.open('halcyon-wallpaper', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('f');
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
+  }));
   async function storeUpload(blob) {
     const db = await idb();
     await new Promise((res, rej) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(blob, 'cur'); t.oncomplete = res; t.onerror = () => rej(t.error); });
@@ -454,7 +454,7 @@ window.WavedWallpaper = (() => {
         stopVideo();
         bgEl.style.backgroundImage = `url("${customSrc.replace(/"/g, '\\"')}")`;
       }
-      window.__SODIUM_WP_READY = 1; window.__SL?.set?.('wallpaper');
+      window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper');
       return;
     }
 
@@ -463,8 +463,8 @@ window.WavedWallpaper = (() => {
     if (preset.kind === 'video' && window.HalcyonVideo) { stopShader(glCanvas); window.HalcyonVideo.show(preset); return; }
     window.HalcyonVideo?.hide();
     bgEl.style.background = '';
-    if (preset.kind === 'still') { stopShader(glCanvas); bgEl.style.background = preset.preview; window.__SODIUM_WP_READY = 1; window.__SL?.set?.('wallpaper'); return; }
-    if (!startShader(glCanvas, preset.shaderMode)) { bgEl.style.background = preset.preview; window.__SODIUM_WP_READY = 1; window.__SL?.set?.('wallpaper'); }
+    if (preset.kind === 'still') { stopShader(glCanvas); bgEl.style.background = preset.preview; window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper'); return; }
+    if (!startShader(glCanvas, preset.shaderMode)) { bgEl.style.background = preset.preview; window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper'); }
   }
 
   return { PRESETS, apply, setPaused, get covered() { return pausedByOverlay; }, resizeCanvas, storeUpload };

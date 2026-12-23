@@ -856,12 +856,12 @@
   // ---- Your songs: files you add are kept in this browser (IndexedDB). Logged in, they're also saved to your account, encrypted ----
   const Uploads = (() => {
     let dbP = null, cloudP = null, cloudAt = 0; const urls = new Map(), busy = new Map();
-    const open = () => dbP || (dbP = new Promise((res, rej) => {
-      const r = indexedDB.open('sodium-music', 1);
+    const open = () => dbP || (dbP = window.HalcyonMoved('halcyon-music').then(() => new Promise((res, rej) => {
+      const r = indexedDB.open('halcyon-music', 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('files')) r.result.createObjectStore('files', { keyPath: 'id' }); };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
-    }));
+    })));
     const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('files', mode), q = fn(t.objectStore('files')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
     const me = () => window.HalcyonAccount?.info().uid || '', A = () => window.__halcyonAcct?.songs;
     const mine = r => (r.owner || '') === me();

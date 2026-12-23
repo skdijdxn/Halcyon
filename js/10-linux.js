@@ -29,7 +29,7 @@ window.WavedLinux = (() => {
 
   async function probe(force = false) {
     if (!getWsUrl()) {
-      healthCache = { ok: false, api: false, pty: false, home: '/root', workspace: '/tmp/sodium-ws' };
+      healthCache = { ok: false, api: false, pty: false, home: '/root', workspace: '/tmp/halcyon-ws' };
       healthAt = Date.now();
       return healthCache;
     }
@@ -48,7 +48,7 @@ window.WavedLinux = (() => {
         }
       }
     } catch { }
-    healthCache = { ok: false, api: false, pty: false, home: '/root', workspace: '/tmp/sodium-ws' };
+    healthCache = { ok: false, api: false, pty: false, home: '/root', workspace: '/tmp/halcyon-ws' };
     healthAt = Date.now();
     return healthCache;
   }
@@ -196,7 +196,7 @@ window.WavedLinux = (() => {
       return j;
     }
 
-    const cwd = opts.cwd || '/tmp/sodium-ws';
+    const cwd = opts.cwd || '/tmp/halcyon-ws';
     const parts = [`mkdir -p ${shQuote(cwd)}`];
     if (opts.files && typeof opts.files === 'object') {
       for (const [rel, content] of Object.entries(opts.files)) {
@@ -322,8 +322,8 @@ window.WavedLinux = (() => {
       case 'js': case 'mjs': case 'cjs': return `node ${q}`;
       case 'ts': return `(command -v tsx >/dev/null 2>&1 && tsx ${q}) || node --experimental-strip-types ${q}`;
       case 'sh': return `bash ${q}`;
-      case 'c': return `gcc ${q} -O2 -o /tmp/sodium_run && /tmp/sodium_run`;
-      case 'cpp': case 'cc': case 'cxx': return `g++ -std=c++17 ${q} -O2 -o /tmp/sodium_run && /tmp/sodium_run`;
+      case 'c': return `gcc ${q} -O2 -o /tmp/halcyon_run && /tmp/halcyon_run`;
+      case 'cpp': case 'cc': case 'cxx': return `g++ -std=c++17 ${q} -O2 -o /tmp/halcyon_run && /tmp/halcyon_run`;
       case 'go': return `go run ${q}`;
       case 'rb': return `ruby ${q}`;
       case 'php': return `php ${q}`;

@@ -34,7 +34,7 @@
     return String(s).replace(/[&<>]/g, ch => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : '&gt;'));
   }
 
-  class SodiumPtyScreen {
+  class HalcyonPtyScreen {
     constructor(viewportEl, onSendInput, onTitle) {
       this.el = viewportEl;
       this.onSend = onSendInput;
@@ -637,7 +637,7 @@
         }
       };
 
-      const ptyScreen = new SodiumPtyScreen(
+      const ptyScreen = new HalcyonPtyScreen(
         ptyScreenEl,
         sendPty,
         title => { if (title && ptyMode) win.setTitle(`Terminal — ${title}`); }
@@ -858,9 +858,9 @@
           updatePrompt();
           return;
         }
-        const muxPath = `/tmp/sodium-mux-${sshSessionId}-${Date.now().toString(36)}`;
+        const muxPath = `/tmp/halcyon-mux-${sshSessionId}-${Date.now().toString(36)}`;
         const useTempKey = !!keyContent;
-        const resolvedKeyPath = useTempKey ? `/tmp/sodium-key-${sshSessionId}.pem` : (keyPath || pending.identityFile || '');
+        const resolvedKeyPath = useTempKey ? `/tmp/halcyon-key-${sshSessionId}.pem` : (keyPath || pending.identityFile || '');
         const sess = {
           target: pending.target, user: pending.user, host: pending.host, port: pending.port,
           extraArgs: pending.extraArgs, muxPath, keyPath: resolvedKeyPath, tempKey: useTempKey,
@@ -884,8 +884,8 @@
         sshSession = sess;
         print(`Authenticating to ${pending.target}${pending.port !== '22' ? ':' + pending.port : ''}…`, 'dim');
         updatePrompt();
-        const probe = 'printf "__SODIUM_SSH_OK__:%s\\n" "$(pwd)"';
-        ws.send(prepCmd + buildSshExec(sess, probe) + ' || printf "__SODIUM_SSH_FAIL__\\n"');
+        const probe = 'printf "__HALCYON_SSH_OK__:%s\\n" "$(pwd)"';
+        ws.send(prepCmd + buildSshExec(sess, probe) + ' || printf "__HALCYON_SSH_FAIL__\\n"');
       }
 
       function runRemoteSshCommand(rawCmd) {
@@ -896,7 +896,7 @@
           return;
         }
         const cdPrefix = sshSession.cwd && sshSession.cwd !== '~' ? `cd ${shQuote(sshSession.cwd)} 2>/dev/null; ` : '';
-        const remoteScript = `${cdPrefix}${rawCmd}; __rc=$?; printf '\\n__SODIUM_SSH_CWD__:%s\\n' "$(pwd)"; exit $__rc`;
+        const remoteScript = `${cdPrefix}${rawCmd}; __rc=$?; printf '\\n__HALCYON_SSH_CWD__:%s\\n' "$(pwd)"; exit $__rc`;
         ws.send(buildSshExec(sshSession, remoteScript));
       }
 
@@ -984,8 +984,8 @@
 
           const handleOutputText = (chunk) => {
             let text = String(chunk || '');
-            if (text.includes('__SODIUM_SSH_OK__:')) {
-              text = text.replace(/__SODIUM_SSH_OK__:([^\r\n]*)\r?\n?/g, (_, p) => {
+            if (text.includes('__HALCYON_SSH_OK__:')) {
+              text = text.replace(/__HALCYON_SSH_OK__:([^\r\n]*)\r?\n?/g, (_, p) => {
                 if (sshSession) {
                   sshSession.connecting = false;
                   sshSession.cwd = (p || '~').trim();
@@ -995,16 +995,16 @@
                 return '';
               });
             }
-            if (text.includes('__SODIUM_SSH_FAIL__')) {
-              text = text.replace(/__SODIUM_SSH_FAIL__\r?\n?/g, '');
+            if (text.includes('__HALCYON_SSH_FAIL__')) {
+              text = text.replace(/__HALCYON_SSH_FAIL__\r?\n?/g, '');
               if (sshSession) {
                 const failedTarget = sshSession.target;
                 closeSshSession(true);
                 print(`SSH authentication to ${failedTarget} failed. Try again with the correct password or key.`, 'err');
               }
             }
-            if (text.includes('__SODIUM_SSH_CWD__:')) {
-              text = text.replace(/\r?\n?__SODIUM_SSH_CWD__:([^\r\n]*)\r?\n?/g, (_, p) => {
+            if (text.includes('__HALCYON_SSH_CWD__:')) {
+              text = text.replace(/\r?\n?__HALCYON_SSH_CWD__:([^\r\n]*)\r?\n?/g, (_, p) => {
                 if (sshSession) {
                   sshSession.cwd = (p || '~').trim();
                   updatePrompt();
@@ -1079,7 +1079,7 @@
 
         switch (cmd) {
           case 'help':
-            print(window.SodiumSh?.HELP || 'help, neofetch, open <app>, date, uptime, whoami, calc, lock, clear, exit', 'out');
+            print(window.HalcyonSh?.HELP || 'help, neofetch, open <app>, date, uptime, whoami, calc, lock, clear, exit', 'out');
             break;
           case 'ssh':
             print('ssh: waiting for Linux shell connection (openssh-client ready once connected).', 'dim');
@@ -1116,7 +1116,7 @@
           case 'lock': window.WavedState.emit('os:lock'); break;
           case 'exit': window.WavedWM.close(win.id); break;
           default:
-            if (!window.SodiumSh?.run(cmd, args, raw, { print, setPrompt: t => { promptEl.textContent = t; }, out: outEl, st: shState })) print(`sh: ${cmd}: command not found. Type help for the list.`, 'err');
+            if (!window.HalcyonSh?.run(cmd, args, raw, { print, setPrompt: t => { promptEl.textContent = t; }, out: outEl, st: shState })) print(`sh: ${cmd}: command not found. Type help for the list.`, 'err');
         }
       }
 
@@ -1145,7 +1145,7 @@
           const otherPkgs = pkgs.filter(p => p.toLowerCase() !== 'neofetch');
           if (wantsNeofetch) {
             const installOthers = otherPkgs.length ? ` && DEBIAN_FRONTEND=noninteractive apt-get install -y ${otherPkgs.join(' ')}` : '';
-            cmd = `printf '%s\\n' '#!/bin/sh' 'cat << "EOF"' '        .---.     .---.          root@halcyon' '       /     \\   /     \\         ────────────────────────────' '      |  .-.  \\ /  .-.  |        OS: Halcyon x86_64' '   .-'"'"'| /   \\  X  /   \\ |'"'"'-.     Host: Halcyon' ' .'"'"'   |/     \\/ \\/     \\|   '"'"'.   Kernel: Quantum 6.12.0-sodium' '(     X      ( ● )      X     )  Shell: bash 5.2' ' '"'"'.   |\\     /\\ /\\     /|   .'"'"'   DE: Halcyon Glass' '   '"'"'-'"'"'| \\   /  X  \\   / |'"'"'-'"'"'     CPU: Quantum Tunneling' '      |  '"'"'-'"'"'  / \\  '"'"'-'"'"'  |        GPU: Quantum Tunneling' '       \\     /   \\     /         Memory: Infinite' '        '"'"'---'"'"'     '"'"'---'"'"'          ' 'EOF' > /usr/local/bin/neofetch && chmod +x /usr/local/bin/neofetch && echo "Installed Halcyon neofetch (/usr/local/bin/neofetch)."${installOthers}`;
+            cmd = `printf '%s\\n' '#!/bin/sh' 'cat << "EOF"' '        .---.     .---.          root@halcyon' '       /     \\   /     \\         ────────────────────────────' '      |  .-.  \\ /  .-.  |        OS: Halcyon x86_64' '   .-'"'"'| /   \\  X  /   \\ |'"'"'-.     Host: Halcyon' ' .'"'"'   |/     \\/ \\/     \\|   '"'"'.   Kernel: Quantum 6.12.0-halcyon' '(     X      ( ● )      X     )  Shell: bash 5.2' ' '"'"'.   |\\     /\\ /\\     /|   .'"'"'   DE: Halcyon Glass' '   '"'"'-'"'"'| \\   /  X  \\   / |'"'"'-'"'"'     CPU: Quantum Tunneling' '      |  '"'"'-'"'"'  / \\  '"'"'-'"'"'  |        GPU: Quantum Tunneling' '       \\     /   \\     /         Memory: Infinite' '        '"'"'---'"'"'     '"'"'---'"'"'          ' 'EOF' > /usr/local/bin/neofetch && chmod +x /usr/local/bin/neofetch && echo "Installed Halcyon neofetch (/usr/local/bin/neofetch)."${installOthers}`;
           } else if (!/\s(?:-y|--yes|--assume-yes)\b/.test(cmd)) {
             cmd = `DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y ${rawPkgs}`;
           }
