@@ -177,7 +177,7 @@
             <div class="set-group">
               <div class="set-row">
                 <div><div class="set-label">Video quality</div><div class="set-sub s-wpq-now"></div></div>
-                <div class="set-seg" data-field="wpQuality">${[['auto', 'Auto'], ['720', '720p'], ['1080', '1080p'], ['1440', '1440p']].map(([v, n]) => `<button type="button" data-val="${v}" class="${(st.wpQuality || 'auto') === v ? 'active' : ''}">${n}</button>`).join('')}</div>
+                <div class="set-seg" data-field="wpQuality">${[['auto', 'Auto'], ['720', '720p'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']].map(([v, n]) => `<button type="button" data-val="${v}" class="${(st.wpQuality || 'auto') === v ? 'active' : ''}">${n}</button>`).join('')}</div>
               </div>
               <div class="set-row set-row-col">
                 <div class="set-label">Custom Image or Video (.mp4 / .webm)</div>
@@ -205,7 +205,7 @@
           window.WavedState.WALLPAPERS.forEach(wp => {
             const card = document.createElement('div');
             card.className = 'wp-card' + (st.wallpaper === wp.id ? ' active' : '');
-            card.innerHTML = `<div class="wp-swatch" style="background:${wp.preview}"></div><div class="wp-label">${wp.name}</div>${wp.kind === 'video' ? `<span class="wp-live">${wp.max}p</span>` : ''}`;
+            card.innerHTML = `<div class="wp-swatch" style="background:${wp.preview}"></div><div class="wp-label">${wp.name}</div>${wp.kind === 'video' ? `<span class="wp-live">${window.HalcyonVideo.label(wp.max)}</span>` : ''}`;
             window.HalcyonVideo.hoverPreview(card, wp);
             card.addEventListener('click', () => { window.WavedState.set({ wallpaper: wp.id }); renderPane(); });
             grid.appendChild(card);

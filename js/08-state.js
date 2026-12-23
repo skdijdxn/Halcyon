@@ -185,7 +185,6 @@ window.WavedState = (() => {
       merged._uiV9 = true;
       if (!raw._uiV10) { merged.iconStyle = 'clear'; merged._uiV10 = true; }   // icons without backgrounds are the new look
       if (merged.wallpaper !== 'custom' && !VIDEOS.includes(merged.wallpaper)) merged.wallpaper = randomWp();   // the drawn backgrounds are gone
-      if (merged.wpQuality === '2160') merged.wpQuality = '1440';   // the 4K files are gone
 
       delete merged.ibaila; for (const k of ['dockOrder', 'dockExtra', 'dockHidden']) if (Array.isArray(merged[k])) merged[k] = merged[k].map(x => x === 'ibaila' ? 'stage' : x);
       return merged;
@@ -334,6 +333,7 @@ window.WavedState = (() => {
     const lum = (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) / 255;
     root.dataset.theme = state.themeId;
     root.dataset.wp = (state.wallpaper === 'custom' && state.customWallpaper) || wp?.kind === 'video' ? 'custom' : 'scene';
+    root.toggleAttribute('data-wp-light', state.wallpaper !== 'custom' && !!wp?.light);
     root.style.setProperty('--pal-rgb', hexRgb(theme.bg).join(', '));
     root.style.setProperty('--accent', acc);
     root.style.setProperty('--accent-rgb', rgb.join(', '));

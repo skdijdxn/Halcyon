@@ -1,10 +1,10 @@
-// Video wallpapers: picks a size the device can play smoothly (720p to 1440p), steps down if it can't keep up, and runs the wallpaper picker.
+// Video wallpapers: picks a size the device can play smoothly (720p to 4K), steps down if it can't keep up, and runs the wallpaper picker.
 window.HalcyonVideo = (() => {
   'use strict';
-  const ST = () => window.WavedState, TIERS = [720, 1080, 1440], RATE = { 720: 2e6, 1080: 4.2e6, 1440: 7e6 };
+  const ST = () => window.WavedState, TIERS = [720, 1080, 1440, 2160], RATE = { 720: 2e6, 1080: 5e6, 1440: 7e6, 2160: 12.5e6 };
   const $ = (s, r = document) => r.querySelector(s);
   const still = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const label = t => t + 'p';
+  const label = t => +t === 2160 ? '4K' : t + 'p';
   const CAP = 'halcyon.wp.cap.v1';   // a size this device struggled with, remembered for a week
   const readCap = () => { try { const c = JSON.parse(localStorage.getItem(CAP)); return c && Date.now() - c.at < 6048e5 ? c.max : 9999; } catch { return 9999; } };
 
@@ -14,7 +14,7 @@ window.HalcyonVideo = (() => {
   function limits() {
     const n = navigator, net = n.connection || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 8;
     const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600, tablet = matchMedia('(pointer: coarse)').matches && !phone;
-    let max = 1440;
+    let max = cores >= 8 && mem >= 8 ? 2160 : 1440;   // 4K by itself only on a strong computer with a 4K screen
     if (phone || tablet) max = phone ? 1080 : 1440;
     if (cores <= 4 || mem <= 4) max = Math.min(max, 1080);
     if (cores <= 2 || mem <= 2) max = 720;
@@ -33,7 +33,7 @@ window.HalcyonVideo = (() => {
     while (pick > 720 && navigator.mediaCapabilities?.decodingInfo) {
       try {
         const i = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: `video/mp4; codecs="avc1.6400${pick > 1440 ? '33' : pick > 1080 ? '32' : '28'}"`, width: pick * 16 / 9, height: pick, bitrate: RATE[pick], framerate: 30 } });
-        // 1440p only where the graphics chip does the work; on the processor they'd slow everything else down
+        // 1440p and 4K only where the graphics chip does the work; on the processor they'd slow everything else down
         if (i.supported && i.smooth && (pick <= 1080 || i.powerEfficient)) break;
       } catch { break; }
       pick = sizes[sizes.indexOf(pick) - 1];
@@ -127,7 +127,7 @@ window.HalcyonVideo = (() => {
     if (picker) return;
     const before = { wallpaper: ST().get('wallpaper'), themeId: ST().get('themeId') }, back = document.activeElement;
     const all = window.WavedWallpaper.PRESETS;
-    const card = p => `<button type="button" class="pk-card" role="radio" data-id="${p.id}"><span class="wp-swatch" style="background:${p.preview}"></span>${p.kind === 'video' ? `<span class="wp-live">${p.max}p</span>` : ''}<b>${p.name}</b></button>`;
+    const card = p => `<button type="button" class="pk-card" role="radio" data-id="${p.id}"><span class="wp-swatch" style="background:${p.preview}"></span>${p.kind === 'video' ? `<span class="wp-live">${label(p.max)}</span>` : ''}<b>${p.name}</b></button>`;
     picker = document.createElement('div'); picker.id = 'na-picker'; picker.dataset.naDyn = ''; picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-modal', 'true'); picker.setAttribute('aria-label', 'Choose a wallpaper');
     picker.innerHTML = `<div class="pk-top"><h1>${first ? 'Welcome. Pick a wallpaper.' : 'Pick a wallpaper'}</h1><p>${first ? 'You can change it any time in Settings.' : 'It changes behind this as you choose.'}</p></div>
       <div class="pk-low"><div class="pk-info"><div><h2></h2><span class="pk-q" aria-live="polite"></span></div><div class="pk-act">${first ? '<button type="button" class="wos-btn pk-login">I have an account</button>' : '<button type="button" class="wos-btn pk-cancel">Cancel</button>'}<button type="button" class="wos-btn wos-btn-primary pk-ok">${first ? 'Continue' : 'Use this one'}</button></div></div>
@@ -181,5 +181,5 @@ window.HalcyonVideo = (() => {
     if (!ST().get('pickedWallpaper')) openPicker(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else init();
-  return { show, hide, sync, describe, openPicker, hoverPreview, choose, get tier() { return tier; }, get open() { return !!picker; } };
+  return { show, hide, sync, describe, openPicker, hoverPreview, choose, label, get tier() { return tier; }, get open() { return !!picker; } };
 })();

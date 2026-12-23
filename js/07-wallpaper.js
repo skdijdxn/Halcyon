@@ -2,7 +2,8 @@
 window.WavedWallpaper = (() => {
   'use strict';
 
-  // kind 'video': wallpapers/<id>/ holds 720.mp4 to 1440.mp4, a poster, a thumbnail and a short preview. js/36-wallpapers.js plays them.
+  // kind 'video': wallpapers/<id>/ holds 720.mp4 up to its max (a few go to 2160.mp4, which is 4K), a poster, a thumbnail and a short preview. js/36-wallpapers.js plays them.
+  // light: a mostly white picture, so it's darkened a little to keep the clock and icons readable
   // acc + tint: the colours used when the colour setting is "Match wallpaper"
   const PRESETS = [
     { id: 'neon-m4', name: 'Neon M4', kind: 'video', acc: '#35dba6', tint: '#081214', pos: '44% 50%', max: 1440, preview: 'url(wallpapers/neon-m4/thumb.webp) center/cover' },
@@ -13,6 +14,13 @@ window.WavedWallpaper = (() => {
     { id: 'royal-blue', name: 'Royal Blue', kind: 'video', acc: '#7fa4ff', tint: '#0f121b', pos: '68% 40%', max: 1440, preview: 'url(wallpapers/royal-blue/thumb.webp) center/cover' },
     { id: 'midnight-alley', name: 'Midnight Alley', kind: 'video', acc: '#ff74b1', tint: '#140d14', pos: '60% 30%', max: 1440, preview: 'url(wallpapers/midnight-alley/thumb.webp) center/cover' },
     { id: 'sunset-beach', name: 'Sunset Beach', kind: 'video', acc: '#ff93b9', tint: '#1b1020', pos: '58% 30%', max: 1440, preview: 'url(wallpapers/sunset-beach/thumb.webp) center/cover' },
+    { id: 'clockwork-nightmare', name: 'Clockwork Nightmare', kind: 'video', acc: '#e9bd68', tint: '#170d08', pos: '68% 30%', max: 1080, preview: 'url(wallpapers/clockwork-nightmare/thumb.webp) center/cover' },
+    { id: 'hold-on', name: 'Hold On', kind: 'video', acc: '#f6d25c', tint: '#0d1320', pos: '46% 40%', max: 2160, preview: 'url(wallpapers/hold-on/thumb.webp) center/cover' },
+    { id: 'moon-goddess', name: 'Moon Goddess', kind: 'video', acc: '#dccfc2', tint: '#0d0b0b', pos: '55% 40%', max: 1080, preview: 'url(wallpapers/moon-goddess/thumb.webp) center/cover' },
+    { id: 'sweet-dango', name: 'Sweet Dango', kind: 'video', acc: '#6fd8c2', tint: '#0f151c', pos: '42% 30%', max: 2160, preview: 'url(wallpapers/sweet-dango/thumb.webp) center/cover' },
+    { id: 'phoenix', name: 'Phoenix', kind: 'video', acc: '#ff8d60', tint: '#0f151b', pos: '42% 30%', max: 1440, preview: 'url(wallpapers/phoenix/thumb.webp) center/cover' },
+    { id: 'claret', name: 'Claret', kind: 'video', acc: '#ff6152', tint: '#170909', pos: '46% 35%', max: 1080, preview: 'url(wallpapers/claret/thumb.webp) center/cover' },
+    { id: 'crash-fever', name: 'Crash Fever', kind: 'video', acc: '#b8a0ff', tint: '#131120', pos: '57% 30%', max: 1080, light: true, preview: 'url(wallpapers/crash-fever/thumb.webp) center/cover' },
   ];
 
   const VERT = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;

@@ -31,6 +31,7 @@
 
 /* ---------- video wallpapers ---------- */
 #wallpaper-clips { position: absolute; inset: 0; } #wallpaper-clips video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .7s ease; }
+#wallpaper-layer::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s ease; background: radial-gradient(ellipse 34% 52% at 11% 24%, rgba(18,14,34,.5), transparent), rgba(18,14,34,.36); } :root[data-wp-light] #wallpaper-layer::after { opacity: 1; }
 .wp-old { position: absolute; inset: 0; background-size: cover; } #wallpaper-video { filter: none; }
 :root[data-wp="custom"] .wallpaper-scrim { background: linear-gradient(rgba(5,5,7,.36), rgba(5,5,7,.05) 34%, rgba(5,5,7,.05) 70%, rgba(5,5,7,.34)); }
 :root[data-wp="custom"] .nc { filter: drop-shadow(0 2px 12px rgba(0,0,0,.5)); }

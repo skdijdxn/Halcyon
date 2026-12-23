@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '9.9';
+  const VERSION = '10.0';
   const ST = () => window.WavedState;
   const WM = () => window.WavedWM;
   const ui = n => window.WavedIcons.ui(n);
