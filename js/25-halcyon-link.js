@@ -1,6 +1,6 @@
 // Chat Hub sign-ins, so Chat Hub logs in by itself. Logged in to Halcyon: they're kept in your account, encrypted, and follow you to every device.
 // As a guest: one is kept on this device, encrypted with a key the browser won't export.
-// js/26-chathub.js takes this object and gives it to the Chat Hub frame only, as window.WavedICHLink. Don't rename that.
+// js/26-chathub.js takes this object and gives it to the Chat Hub frame only, as window.HalcyonICHLink. Don't rename that.
 (() => {
   'use strict';
   const KEY = 'halcyon.chathub.v1', FRESH = 'halcyon.ich.fresh', enc = new TextEncoder(), dec = new TextDecoder(), A = () => window.__halcyonAcct;
@@ -21,7 +21,7 @@
     async take() { const r = await this.get(); if (r) localStorage.removeItem(KEY); return r; }
   };
   const mine = () => !!A()?.on(), wait = async () => { for (let i = 0; i < 40 && mine() && !A().ready(); i++) await new Promise(r => setTimeout(r, 100)); };
-  const said = () => window.WavedState?.emit?.('chathub:link');
+  const said = () => window.HalcyonState?.emit?.('chathub:link');
   const api = {
     os: 'Halcyon',
     async get() {

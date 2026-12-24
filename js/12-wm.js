@@ -1,5 +1,5 @@
 
-window.WavedWM = (() => {
+window.HalcyonWM = (() => {
   'use strict';
 
   const apps = new Map();
@@ -303,11 +303,11 @@ window.WavedWM = (() => {
       }
     }
 
-    window.WavedState.emit('wm:change', { activeId, count: windows.size });
+    window.HalcyonState.emit('wm:change', { activeId, count: windows.size });
   }
 
   const escT = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  const titleIcon = app => app.isWebApp ? '' : app.id === 'webapps' ? window.WavedIcons.app('webapps') : window.WavedIcons.app(app.id);
+  const titleIcon = app => window.HalcyonIcons.app(app.id);
   const isPhone = () => window.innerWidth <= 760;
 
   function open(appId, opts = {}) {
@@ -357,7 +357,7 @@ window.WavedWM = (() => {
 
     el.innerHTML = `
       <div class="wos-fs-hover"><i class="wos-fs-tab"></i>
-        <div class="wos-fs-bar"><span class="na-mini" data-app-id="${escT(appId)}">${titleIcon(app)}</span><b>${escT(app.name)}</b><button type="button" class="wos-fs-min">Minimize</button><button type="button" class="wos-fs-exit">${window.WavedIcons.ui('exitFullscreen')}<span>Exit full screen</span></button></div>
+        <div class="wos-fs-bar"><span class="na-mini" data-app-id="${escT(appId)}">${titleIcon(app)}</span><b>${escT(app.name)}</b><button type="button" class="wos-fs-min">Minimize</button><button type="button" class="wos-fs-exit">${window.HalcyonIcons.ui('exitFullscreen')}<span>Exit full screen</span></button></div>
       </div>
       <div class="wos-glass" aria-hidden="true"></div>
       <header class="wos-titlebar">

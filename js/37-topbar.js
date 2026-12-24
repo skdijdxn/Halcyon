@@ -1,7 +1,7 @@
 // The top bar's moving parts: the island in the middle (clock, music, timers, messages) and the unlock animation.
 (() => {
   'use strict';
-  const ST = window.WavedState, S = window.HalcyonShell, WM = window.WavedWM, $ = id => document.getElementById(id);
+  const ST = window.HalcyonState, S = window.HalcyonShell, WM = window.HalcyonWM, $ = id => document.getElementById(id);
   const calm = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function clock() {
@@ -27,7 +27,7 @@
     if (id === shown) return; shown = id;
     const i = $('tb-app-ico'), wrap = i.parentElement;
     i.hidden = !a; if (a) i.dataset.appId = id; else delete i.dataset.appId;
-    i.innerHTML = !a ? '' : a.isWebApp ? window.WavedWebApps.renderAppIconHtml(a.webAppMeta) : id === 'webapps' ? window.WavedIcons.app('webapps') : window.WavedIcons.app(id);
+    i.innerHTML = !a ? '' : window.HalcyonIcons.app(id);
     if (!calm()) wrap.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   /* ---------- entering the desktop: the blur opens like an iris from your picture, the clock flies to its place, your picture to the top bar ---------- */

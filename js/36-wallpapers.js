@@ -1,7 +1,7 @@
 // Video wallpapers: picks a size the device can play smoothly (720p to 4K), steps down if it can't keep up, and runs the wallpaper picker.
 window.HalcyonVideo = (() => {
   'use strict';
-  const ST = () => window.WavedState, TIERS = [720, 1080, 1440, 2160], RATE = { 720: 2e6, 1080: 5e6, 1440: 7e6, 2160: 12.5e6 };
+  const ST = () => window.HalcyonState, TIERS = [720, 1080, 1440, 2160], RATE = { 720: 2e6, 1080: 5e6, 1440: 7e6, 2160: 12.5e6 };
   const $ = (s, r = document) => r.querySelector(s);
   const still = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const label = t => +t === 2160 ? '4K' : t + 'p';
@@ -43,7 +43,7 @@ window.HalcyonVideo = (() => {
 
   /* ---------- playing ---------- */
   const ready = () => { window.__HALCYON_WP_READY = 1; window.__SL?.set?.('wallpaper'); };
-  function paused() { return document.hidden || window.__programRunning || document.body.classList.contains('has-fullscreen-win') || (window.WavedWallpaper?.covered && !picker); }
+  function paused() { return document.hidden || window.__programRunning || document.body.classList.contains('has-fullscreen-win') || (window.HalcyonWallpaper?.covered && !picker); }
   function sync() { if (!vid) return; if (paused()) vid.pause(); else if (vid.paused) vid.play().catch(() => { }); }
 
   async function show(p) {
@@ -126,7 +126,7 @@ window.HalcyonVideo = (() => {
   function openPicker(first = false) {
     if (picker) return;
     const before = { wallpaper: ST().get('wallpaper'), themeId: ST().get('themeId') }, back = document.activeElement;
-    const all = window.WavedWallpaper.PRESETS;
+    const all = window.HalcyonWallpaper.PRESETS;
     const card = p => `<button type="button" class="pk-card" role="radio" data-id="${p.id}"><span class="wp-swatch" style="background:${p.preview}"></span>${p.kind === 'video' ? `<span class="wp-live">${label(p.max)}</span>` : ''}<b>${p.name}</b></button>`;
     picker = document.createElement('div'); picker.id = 'na-picker'; picker.dataset.naDyn = ''; picker.setAttribute('role', 'dialog'); picker.setAttribute('aria-modal', 'true'); picker.setAttribute('aria-label', 'Choose a wallpaper');
     picker.innerHTML = `<div class="pk-top"><h1>${first ? 'Welcome. Pick a wallpaper.' : 'Pick a wallpaper'}</h1><p>${first ? 'You can change it any time in Settings.' : 'It changes behind this as you choose.'}</p></div>

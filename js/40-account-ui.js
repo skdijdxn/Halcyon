@@ -1,7 +1,7 @@
 // The screens for accounts: the welcome panel, log in, sign up, recovery code, the agreement, Settings > Account, and your picture on the lock screen and top bar.
 window.HalcyonGate = (() => {
   'use strict';
-  const A = window.HalcyonAccount, L = window.HalcyonLegal, $ = (s, r = document) => r.querySelector(s), I = () => window.WavedIcons;
+  const A = window.HalcyonAccount, L = window.HalcyonLegal, $ = (s, r = document) => r.querySelector(s), I = () => window.HalcyonIcons;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLORS = ['#2f7fd6', '#7c5cff', '#d6457f', '#e2622e', '#c99412', '#2c9c66', '#178f9e', '#5b6472'];
   const still = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -111,13 +111,13 @@ window.HalcyonGate = (() => {
     root.querySelectorAll('[data-k]').forEach(n => { n.value = d[n.dataset.k]; n.addEventListener('input', () => { d[n.dataset.k] = n.value; draw(); }); });
     root.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { d.color = b.dataset.c; draw(); });
     const file = $('input[type=file]', root); $('.hx-pic', root).onclick = () => file.click();
-    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { d.avatar = await shrink(f); draw(); } catch { window.WavedState.toast('That picture couldn\u2019t be opened. Try a PNG or JPG.'); } };
+    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { d.avatar = await shrink(f); draw(); } catch { window.HalcyonState.toast('That picture couldn\u2019t be opened. Try a PNG or JPG.'); } };
     draw(); links($('.hx-links', root));
     const X = {
-      nopic: () => { d.avatar = ''; draw(); }, save: () => { A.setProfile(d); window.WavedState.toast('Profile saved'); redraw(); }, sync: () => A.saveNow().catch(() => { }).then(paint),
-      pw: () => ask('Change password', [['old', 'Current password', 'current-password'], ['a', 'New password', 'new-password'], ['b', 'New password again', 'new-password']], 'Change password', async v => { if (v.a !== v.b) throw new Error('The new passwords don\u2019t match.'); await A.changePassword(v.old, v.a); window.WavedState.toast('Password changed'); }),
+      nopic: () => { d.avatar = ''; draw(); }, save: () => { A.setProfile(d); window.HalcyonState.toast('Profile saved'); redraw(); }, sync: () => A.saveNow().catch(() => { }).then(paint),
+      pw: () => ask('Change password', [['old', 'Current password', 'current-password'], ['a', 'New password', 'new-password'], ['b', 'New password again', 'new-password']], 'Change password', async v => { if (v.a !== v.b) throw new Error('The new passwords don\u2019t match.'); await A.changePassword(v.old, v.a); window.HalcyonState.toast('Password changed'); }),
       code: () => ask('New recovery code', [['old', 'Your password', 'current-password']], 'Get new code', async v => { const c = await A.newRecovery(v.old); recovery(c, close); }),
-      out: async () => { const n = await window.WavedMusic.uploads.localOnly(); if (n && !(await window.WavedDialog.confirm({ title: 'Songs only on this device', message: `${n} of your songs ${n > 1 ? 'aren\u2019t' : 'isn\u2019t'} saved to your account. Logging out deletes ${n > 1 ? 'them' : 'it'} from this browser.`, okText: 'Log out anyway', danger: true }))) return; try { await A.signOut(); } catch (e) { if (!(await window.WavedDialog.confirm({ title: 'Log out anyway?', message: e.message + ' Logging out now loses them.', okText: 'Log out', danger: true }))) return; await A.forceOut(); } A.reload(); },
+      out: async () => { const n = await window.HalcyonMusic.uploads.localOnly(); if (n && !(await window.HalcyonDialog.confirm({ title: 'Songs only on this device', message: `${n} of your songs ${n > 1 ? 'aren\u2019t' : 'isn\u2019t'} saved to your account. Logging out deletes ${n > 1 ? 'them' : 'it'} from this browser.`, okText: 'Log out anyway', danger: true }))) return; try { await A.signOut(); } catch (e) { if (!(await window.HalcyonDialog.confirm({ title: 'Log out anyway?', message: e.message + ' Logging out now loses them.', okText: 'Log out', danger: true }))) return; await A.forceOut(); } A.reload(); },
       del: () => ask('Delete your account', [['old', 'Your password', 'current-password']], 'Delete for good', async v => { await A.deleteAccount(v.old); A.reload(); }, 'Your notes, files, songs, settings and linked Chat Hub sign-ins are erased from Halcyon. Your Chat Hub accounts themselves stay. This can\u2019t be undone.')
     };
     root.querySelectorAll('[data-x]').forEach(b => b.onclick = () => X[b.dataset.x]());
@@ -125,8 +125,8 @@ window.HalcyonGate = (() => {
   async function links(box) {
     const list = await window.HalcyonLinks.list(); if (!box.isConnected) return;
     box.innerHTML = list.map((x, n) => `<div class="set-row"><div><div class="set-label">${esc(x.username)}</div>${x.active ? '<div class="set-sub">Used last</div>' : ''}</div><button type="button" class="wos-btn" data-n="${n}">Remove</button></div>`).join('') + `<div class="set-row"><div class="set-sub">${list.length ? (list.length > 1 ? 'You choose one each time you open Chat Hub.' : 'Chat Hub logs in with this by itself.') : 'None yet. Open Chat Hub and log in once, and it\u2019s remembered here.'}</div><button type="button" class="wos-btn" data-add>${list.length ? 'Add another' : 'Open Chat Hub'}</button></div>`;
-    box.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => { const x = list[b.dataset.n]; if (await window.WavedDialog.confirm({ title: 'Remove Chat Hub account', message: `${x.username} won\u2019t log in by itself any more.${x.pwSet ? '' : ' It has no password yet. Set one in Chat Hub first, or you won\u2019t be able to log in to it again.'}`, okText: 'Remove', danger: true })) { await window.HalcyonLinks.remove(x.email); links(box); } });
-    $('[data-add]', box).onclick = async () => { if (list.length) await window.HalcyonLinks.another(); (window.WavedWM.getWindows() || []).filter(w => w.app.id === 'ich').forEach(w => window.WavedWM.close(w.id)); setTimeout(() => window.WavedWM.open('ich', { fresh: true }), 300); };
+    box.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => { const x = list[b.dataset.n]; if (await window.HalcyonDialog.confirm({ title: 'Remove Chat Hub account', message: `${x.username} won\u2019t log in by itself any more.${x.pwSet ? '' : ' It has no password yet. Set one in Chat Hub first, or you won\u2019t be able to log in to it again.'}`, okText: 'Remove', danger: true })) { await window.HalcyonLinks.remove(x.email); links(box); } });
+    $('[data-add]', box).onclick = async () => { if (list.length) await window.HalcyonLinks.another(); (window.HalcyonWM.getWindows() || []).filter(w => w.app.id === 'ich').forEach(w => window.HalcyonWM.close(w.id)); setTimeout(() => window.HalcyonWM.open('ich', { fresh: true }), 300); };
   }
   async function shrink(file) { const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height), c = document.createElement('canvas'); c.width = c.height = 192; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 192, 192); let u = c.toDataURL('image/webp', .86); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', .86); return u; }
   // a small form on top of everything, for things that need the password again
@@ -140,8 +140,8 @@ window.HalcyonGate = (() => {
   function legalPane(root) { root.innerHTML = `<div class="hx-legal">${L.html()}<button type="button" class="wos-btn">Save a copy</button></div>`; $('.wos-btn', root).onclick = () => saveFile('Halcyon License Agreement.txt', L.text()); }
 
   function init() {
-    window.WavedState.on('acct:change', paint); paint();
-    $('#btn-account')?.addEventListener('click', () => A.info().signedIn ? window.WavedWM.open('settings', { tab: 'account' }) : show('welcome'));
+    window.HalcyonState.on('acct:change', paint); paint();
+    $('#btn-account')?.addEventListener('click', () => A.info().signedIn ? window.HalcyonWM.open('settings', { tab: 'account' }) : show('welcome'));
     if (sessionStorage.getItem('halcyon.kicked')) { sessionStorage.removeItem('halcyon.kicked'); show('in'); fail(new Error('You were logged out. If you didn\u2019t change your password, log in and change it now.')); }
     else if (sessionStorage.getItem('halcyon.enter')) { sessionStorage.removeItem('halcyon.enter'); arrive(); }
   }

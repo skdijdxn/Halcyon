@@ -2,9 +2,14 @@
 (function () {
   "use strict";
 
-  // No bundled proxy endpoints: users must choose a server they trust.
-  const DEFAULT_WISP_URLS = [];
-  const DEFAULT_WISP_URL = "";
+  // Free public relays, run by other people (credited in Settings, About). The fastest one that answers is used, unless someone picked one or added their own.
+  const PUBLIC_WISP = [
+    { url: "wss://wisp.freewisp.org/", name: "FreeWisp", by: "FreeWisp" },
+    { url: "wss://anura.pro/", name: "Anura", by: "Mercury Workshop" },
+    { url: "wss://wisp.mercurywork.shop/", name: "Mercury Workshop", by: "Mercury Workshop" }
+  ];
+  const DEFAULT_WISP_URLS = PUBLIC_WISP.map((r) => r.url);
+  const DEFAULT_WISP_URL = DEFAULT_WISP_URLS[0];
   const WISP_COOLDOWN_MS = 60000;
   const MAX_REDIRECTS = 8;
   const standaloneHistory = [];
@@ -33,7 +38,7 @@
     if (wispUiNotifyTimer) return;
     wispUiNotifyTimer = setTimeout(() => {
       wispUiNotifyTimer = 0;
-      try { window.dispatchEvent(new CustomEvent("waved-wisp-change")); } catch { }
+      try { window.dispatchEvent(new CustomEvent("halcyon-wisp-change")); } catch { }
     }, 40);
   }
 
@@ -57,7 +62,6 @@
       }
     };
     if (customWispUrl) add(customWispUrl);
-    // Only customWispUrl is accepted here; no launcher-injected or bundled endpoints.
     for (const u of DEFAULT_WISP_URLS) add(u);
     return out;
   }
@@ -206,12 +210,12 @@
     activeWispUrl = bestUrl;
     wispFailedUntil.delete(bestUrl.toLowerCase());
     wispConsecFails.delete(bestUrl.toLowerCase());
-    try { window.__WAVED_WISP_URL = bestUrl; } catch { }
+    try { window.__HALCYON_WISP_URL = bestUrl; } catch { }
     invalidateWispTransport("fast");
     invalidateWispTransport("bulk");
     getWispTransport("fast").catch(() => { });
     debugLog(`Locked best ping Wisp -> ${bestUrl} (${bestAvg}ms)`);
-    try { window.dispatchEvent(new CustomEvent("waved-wisp-change")); } catch { }
+    try { window.dispatchEvent(new CustomEvent("halcyon-wisp-change")); } catch { }
     return bestUrl;
   }
 
@@ -261,7 +265,7 @@
         lastAllWispFailedAt = 0;
         wispAllFailStreak = 0;
         lastWispProbeSucceeded = true;
-        try { window.__WAVED_WISP_URL = candidate; } catch { }
+        try { window.__HALCYON_WISP_URL = candidate; } catch { }
         if (prev && prev !== candidate) {
           debugLog(`Switched Wisp server -> ${candidate}`);
         } else if (candidate !== primary) {
@@ -269,7 +273,7 @@
         } else {
           debugLog(`Primary Wisp verified -> ${candidate}`);
         }
-        try { window.dispatchEvent(new CustomEvent("waved-wisp-change")); } catch { }
+        try { window.dispatchEvent(new CustomEvent("halcyon-wisp-change")); } catch { }
         runBgWispAvgOptimize();
         return candidate;
       };
@@ -321,7 +325,7 @@
       wispAllFailStreak = Math.min(wispAllFailStreak + 1, 6);
       lastWispProbeSucceeded = false;
       activeWispUrl = primary || DEFAULT_WISP_URL;
-      try { window.__WAVED_WISP_URL = activeWispUrl; } catch { }
+      try { window.__HALCYON_WISP_URL = activeWispUrl; } catch { }
       return activeWispUrl;
     })().finally(() => {
       wispProbePromise = null;
@@ -347,7 +351,7 @@
       }
     }
     const next = getWispUrl();
-    try { window.__WAVED_WISP_URL = next; } catch { }
+    try { window.__HALCYON_WISP_URL = next; } catch { }
     debugLog(`Marked Wisp failed (${norm}); next candidate: ${next}`);
   }
 
@@ -367,14 +371,14 @@
   })();
 
   function isDebugMode() {
-    if (window.__WAVED_DEBUG === true || debugFromInitQuery) return true;
+    if (window.__HALCYON_DEBUG === true || debugFromInitQuery) return true;
     try { return /(?:^|[?&])debug=(?:1|true)(?:&|$)/i.test(location.search); } catch { return false; }
   }
 
   function ensureDebugPanel() {
     if (!isDebugMode() || debugState.panel || !document.body) return;
     const wrap = document.createElement("div");
-    wrap.id = "waved-debug-panel";
+    wrap.id = "halcyon-debug-panel";
     wrap.style.cssText = "position:fixed;right:12px;bottom:12px;width:min(560px,calc(100vw - 24px));max-height:52vh;display:flex;flex-direction:column;background:#111215;color:#e5e7eb;border:1px solid #2b2e36;border-radius:8px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;z-index:2147483647;box-shadow:0 12px 32px rgba(0,0,0,.6)";
 
     const bar = document.createElement("div");
@@ -498,14 +502,14 @@
     return await new Response(stream).text();
   }
 
-  const COOKIE_STORAGE_KEY = "waved_proxy_cookies_v1";
+  const COOKIE_STORAGE_KEY = "hal_proxy_cookies_v1";
   const MAX_COOKIE_BYTES = 4096;
   const MAX_COOKIES_PER_DOMAIN = 180;
   const MAX_COOKIE_HEADER_BYTES = 12288;
 
-  const SESSION_DB_NAME = "waved_session_db_v1";
+  const SESSION_DB_NAME = "hal_session_db_v1";
   const SESSION_STORE_NAME = "state";
-  const STORAGE_LS_KEY = "waved.wisp.storage.v1";
+  const STORAGE_LS_KEY = "halcyon.wisp.storage.v1";
 
   function openSessionDb() {
     return new Promise((resolve, reject) => {
@@ -1593,7 +1597,7 @@
     }
     return warmupPromise;
   }
-  setTimeout(warmup, 0);
+  // not at start-up: the relay and the page rewriter are only loaded once the Browser or something else needs them
 
   const inlineJsRewriteCache = new Map();
   const MAX_INLINE_REWRITE_CACHE = 120;
@@ -1663,7 +1667,7 @@
   ]);
 
   function getCleanUserAgent() {
-    const idCfg = typeof window !== "undefined" ? window.__WAVED_IDENTITY : null;
+    const idCfg = typeof window !== "undefined" ? window.__HALCYON_IDENTITY : null;
     if (idCfg && idCfg.profile && idCfg.profile.ua) return idCfg.profile.ua;
     const raw = (typeof navigator !== "undefined" && navigator.userAgent) || "";
     if (idCfg && idCfg.mode === "mirror" && raw) return raw;
@@ -1721,9 +1725,9 @@
         ((upperM !== "GET" && upperM !== "HEAD") || sendOrigin === "always" || (sendOrigin && !isSameOrigin))) {
       put("origin", refOrigin);
     }
-    const idCfg = typeof window !== "undefined" ? window.__WAVED_IDENTITY : null;
+    const idCfg = typeof window !== "undefined" ? window.__HALCYON_IDENTITY : null;
     const idProf = idCfg && idCfg.profile ? idCfg.profile : null;
-    const expF = typeof window !== "undefined" ? (window.__WAVED_EXP_FLAGS || {}) : {};
+    const expF = typeof window !== "undefined" ? (window.__HALCYON_EXP_FLAGS || {}) : {};
     if (expF.stripReferer && !isSameOrigin) {
       map.delete("referer");
       if (upperM === "GET" || upperM === "HEAD") map.delete("origin");
@@ -2037,9 +2041,9 @@
       return /^(?:blob:|data:|about:|javascript:|mailto:|tel:|#|$)/i.test(String(val || "").trim());
     }
 
-    win.__WAVED_CRX_FILES = win.__WAVED_CRX_FILES || {};
-    win.__WAVED_CRX_BLOBS = win.__WAVED_CRX_BLOBS || {};
-    win.__WAVED_RESOLVE_CRX_URL = function(extId, rawPath) {
+    win.__HALCYON_CRX_FILES = win.__HALCYON_CRX_FILES || {};
+    win.__HALCYON_CRX_BLOBS = win.__HALCYON_CRX_BLOBS || {};
+    win.__HALCYON_RESOLVE_CRX_URL = function(extId, rawPath) {
       const clean = String(rawPath || "")
         .replace(/^chrome-extension:\/\/[^/]+\//i, "")
         .split(/[?#]/)[0]
@@ -2054,8 +2058,8 @@
       const k = parts.join("/");
       if (!k) return "chrome-extension://" + extId + "/";
       const ck = extId + "\0" + k;
-      if (win.__WAVED_CRX_BLOBS[ck]) return win.__WAVED_CRX_BLOBS[ck];
-      const files = win.__WAVED_CRX_FILES[extId];
+      if (win.__HALCYON_CRX_BLOBS[ck]) return win.__HALCYON_CRX_BLOBS[ck];
+      const files = win.__HALCYON_CRX_FILES[extId];
       const entry = files && (files[k] || files["/" + k]);
       if (entry && entry.d !== undefined) {
         try {
@@ -2073,13 +2077,13 @@
           }
           if (blob) {
             const bUrl = URL.createObjectURL(blob);
-            win.__WAVED_CRX_BLOBS[ck] = bUrl;
+            win.__HALCYON_CRX_BLOBS[ck] = bUrl;
             return bUrl;
           }
         } catch {}
       }
       try {
-        const br = (win.parent && win.parent.__WAVED_CRX_BRIDGE) || (win.top && win.top.__WAVED_CRX_BRIDGE);
+        const br = (win.parent && win.parent.__HALCYON_CRX_BRIDGE) || (win.top && win.top.__HALCYON_CRX_BRIDGE);
         if (br && typeof br.getResourceUrl === "function") return br.getResourceUrl(extId, k) || ("chrome-extension://" + extId + "/" + k);
       } catch {}
       return "chrome-extension://" + extId + "/" + k;
@@ -2089,7 +2093,7 @@
       const s = String(raw || "").trim();
       const mm = s.match(/^chrome-extension:\/\/([^/]+)\/(.+)$/i);
       if (!mm) return s;
-      return win.__WAVED_RESOLVE_CRX_URL(mm[1], mm[2]) || s;
+      return win.__HALCYON_RESOLVE_CRX_URL(mm[1], mm[2]) || s;
     }
 
     function onPortMessage(ev) {
@@ -2169,10 +2173,10 @@
         });
       }
     } catch {}
-    win.__WAVED_CRX_LOG = (msg) => {
+    win.__HALCYON_CRX_LOG = (msg) => {
       try { sendToParent({ type: "debug-log", message: String(msg || "") }); } catch { }
     };
-    const extRan = doc.__wavedExtRan || (doc.__wavedExtRan = new Set());
+    const extRan = doc.__halcyonExtRan || (doc.__halcyonExtRan = new Set());
     const runExtCode = (key, code) => {
       if (!code || extRan.has(key)) return;
       extRan.add(key);
@@ -2186,15 +2190,15 @@
         const activeIds = new Set(arr.map((e) => e && e.id).filter(Boolean));
         const head = doc.head || doc.documentElement;
         if (!head) return;
-        doc.querySelectorAll("style[data-waved-ext]").forEach((el) => {
-          const id = el.getAttribute("data-waved-ext");
+        doc.querySelectorAll("style[data-halcyon-ext]").forEach((el) => {
+          const id = el.getAttribute("data-halcyon-ext");
           if (!activeIds.has(id)) el.remove();
         });
-        if (win.__wavedExtCleanup && typeof win.__wavedExtCleanup === "object") {
-          for (const k of Object.keys(win.__wavedExtCleanup)) {
+        if (win.__halcyonExtCleanup && typeof win.__halcyonExtCleanup === "object") {
+          for (const k of Object.keys(win.__halcyonExtCleanup)) {
             if (!activeIds.has(k)) {
-              try { win.__wavedExtCleanup[k](); } catch { }
-              delete win.__wavedExtCleanup[k];
+              try { win.__halcyonExtCleanup[k](); } catch { }
+              delete win.__halcyonExtCleanup[k];
               extRan.delete(k);
               extRan.delete(k + ":start");
               extRan.delete(k + ":end");
@@ -2204,12 +2208,12 @@
         for (const ext of arr) {
           if (!ext || !ext.id) continue;
           if (ext.crxId && ext.files && typeof ext.files === "object") {
-            win.__WAVED_CRX_FILES[ext.crxId] = ext.files;
+            win.__HALCYON_CRX_FILES[ext.crxId] = ext.files;
           }
-          const sel = "style[data-waved-ext=\"" + String(ext.id).replace(/"/g, "") + "\"]";
+          const sel = "style[data-halcyon-ext=\"" + String(ext.id).replace(/"/g, "") + "\"]";
           if (ext.css && !doc.querySelector(sel)) {
             const st = doc.createElement("style");
-            st.setAttribute("data-waved-ext", ext.id);
+            st.setAttribute("data-halcyon-ext", ext.id);
             st.textContent = ext.css;
             head.appendChild(st);
           }
@@ -2220,7 +2224,7 @@
       } catch { }
     };
     if (Array.isArray(init.extensions) && init.extensions.length) {
-      const earlyInternal = init.extensions.filter((e) => e && (e.id === "__waved_membrane__" || e.id === "__waved_exp_flags__"));
+      const earlyInternal = init.extensions.filter((e) => e && (e.id === "__hal_membrane__" || e.id === "__hal_exp_flags__"));
       if (earlyInternal.length) applyGuestExtensions(earlyInternal, "start");
     }
 
@@ -2232,7 +2236,7 @@
           const item = outboundQueue.shift();
           port.postMessage(item[0], item[1]);
         }
-      } else if ((ev.source === native.parent || ev.source === native.top) && ev.data && ev.data.type === "waved-ext-sync") {
+      } else if ((ev.source === native.parent || ev.source === native.top) && ev.data && ev.data.type === "halcyon-ext-sync") {
         applyGuestExtensions(ev.data.extensions);
       }
     });
@@ -4245,7 +4249,7 @@
       if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key || "").toLowerCase() === "k") {
         ev.preventDefault();
         ev.stopPropagation();
-        try { native.parent.postMessage({ type: "waved-toggle-apps" }, "*"); } catch { }
+        try { native.parent.postMessage({ type: "halcyon-toggle-apps" }, "*"); } catch { }
       }
     }, true);
 
@@ -4411,7 +4415,7 @@
           if (!mediaOverlay) {
             const btn = doc.createElement("button");
             btn.type = "button";
-            btn.setAttribute("data-waved-media-overlay", "1");
+            btn.setAttribute("data-halcyon-media-overlay", "1");
             btn.textContent = "\u25B6 Click to play";
             btn.style.cssText = "position:fixed;z-index:2147483647;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(15,17,22,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#f3f4f6;font:600 13px/1 system-ui,-apple-system,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.45);cursor:pointer;transform:translate(-50%,-50%);transition:transform .15s ease,background .15s ease;user-select:none;";
             native.addEventListener.call(btn, "click", (ev) => {
@@ -4733,7 +4737,7 @@
             new Promise((r) => native.setTimeout(r, 1500))
           ]);
         }
-        const crxNames = init.extensions.filter((e) => e && e.id && !e.id.startsWith("__waved_")).map((e) => e.id);
+        const crxNames = init.extensions.filter((e) => e && e.id && !e.id.startsWith("__hal_")).map((e) => e.id);
         if (crxNames.length) {
           sendToParent({ type: "debug-log", message: `Extensions (document_start): ${crxNames.join(", ")} (blob scripts: ${addedBlobScripts.length})` });
         }
@@ -5113,7 +5117,7 @@
       referrer: /^https?:\/\//i.test(referrerUrl || "") ? referrerUrl : "",
       scripts,
       metaRefresh,
-      extensions: typeof window.__WAVED_GET_ACTIVE_EXTS === "function" ? window.__WAVED_GET_ACTIVE_EXTS(finalUrl) : []
+      extensions: typeof window.__HALCYON_GET_ACTIVE_EXTS === "function" ? window.__HALCYON_GET_ACTIVE_EXTS(finalUrl) : []
     };
     initScript.textContent = `window.__WISP_INIT__=${JSON.stringify(initPayload).replace(/<\//g, "<\\/")};`;
 
@@ -5151,9 +5155,9 @@
     sessionsByToken.delete(sess.token);
     if (sess.frameEl && sessionsByFrame.get(sess.frameEl) === sess) {
       sessionsByFrame.delete(sess.frameEl);
-      if (sess.frameEl.__wavedBlobUrl) {
-        const b = sess.frameEl.__wavedBlobUrl;
-        sess.frameEl.__wavedBlobUrl = null;
+      if (sess.frameEl.__halcyonBlobUrl) {
+        const b = sess.frameEl.__halcyonBlobUrl;
+        sess.frameEl.__halcyonBlobUrl = null;
         setTimeout(() => { try { URL.revokeObjectURL(b); } catch { } }, 1500);
       }
     }
@@ -5189,7 +5193,7 @@
       <h2>Couldn't load page</h2>
       <p>${safeUrl}</p>
       <code>${safeErr}</code>
-      <button type="button" onclick="parent.postMessage({type:'waved-navigate',url:${JSON.stringify(targetUrl)}},'*')">Try again</button>
+      <button type="button" onclick="parent.postMessage({type:'halcyon-navigate',url:${JSON.stringify(targetUrl)}},'*')">Try again</button>
     </div></body></html>`;
   }
 
@@ -5248,7 +5252,7 @@
   const MAX_STATIC_CACHE_BYTES = 96 * 1024 * 1024;
   const MAX_STATIC_ENTRY_BYTES = 64 * 1024 * 1024;
   const MAX_IDB_CACHE_BYTES = 512 * 1024 * 1024;
-  const IDB_DB_NAME = "waved_proxy_cache_v1";
+  const IDB_DB_NAME = "hal_proxy_cache_v1";
   const IDB_STORE_NAME = "assets";
   const IDB_META_STORE_NAME = "meta";
   const IDB_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -5526,7 +5530,7 @@
   }
 
   function isBlockedNoiseUrl(urlStr) {
-    if (window.__WAVED_ADBLOCK_ON === false) return false;
+    if (window.__HALCYON_ADBLOCK_ON === false) return false;
     const u = String(urlStr || "");
     if (u.includes("googlevideo.com") && isGooglevideoBaitUrl(u)) return true;
     if (RE_NOISE_GEN204.test(u)) return true;
@@ -5799,7 +5803,7 @@
       }
       if (msg.type === "page-info") {
         frameEl.__pageInfo = { title: String(msg.title || "").slice(0, 300), icon: /^(https?:|blob:|data:image\/)/i.test(msg.icon || "") ? String(msg.icon) : "" };
-        try { frameEl.ownerDocument.defaultView.dispatchEvent(new CustomEvent("waved-page-info", { detail: frameEl })); } catch { }
+        try { frameEl.ownerDocument.defaultView.dispatchEvent(new CustomEvent("halcyon-page-info", { detail: frameEl })); } catch { }
         return;
       }
       if (msg.type === "interactive") {
@@ -5965,11 +5969,11 @@
         });
       } else if (msg.type === "history" && msg.url) {
         sess.currentUrl = msg.url;
-        if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.wavedGame)) {
+        if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.halcyonGame)) {
           const addrEl = (frameEl?.ownerDocument || document).getElementById("address");
           if (addrEl) addrEl.value = msg.url;
         }
-        try { window.dispatchEvent(new CustomEvent("waved-frame-url", { detail: { frameEl, url: msg.url } })); } catch { }
+        try { window.dispatchEvent(new CustomEvent("halcyon-frame-url", { detail: { frameEl, url: msg.url } })); } catch { }
         if (standaloneHistory[standaloneHistIdx] !== msg.url) {
           standaloneHistory.splice(standaloneHistIdx + 1);
           standaloneHistory.push(msg.url);
@@ -6067,12 +6071,12 @@
     frameEl.setAttribute("sandbox", SITE_BOX);
     const hw = wireHostWindow(frameEl);
     const urlApi = (hw && hw.URL && typeof hw.URL.createObjectURL === "function") ? hw.URL : URL;
-    const prevBlobUrl = frameEl.__wavedBlobUrl || null;
-    const prevUrlApi = frameEl.__wavedBlobUrlApi || URL;
+    const prevBlobUrl = frameEl.__halcyonBlobUrl || null;
+    const prevUrlApi = frameEl.__halcyonBlobUrlApi || URL;
     const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
     const nextBlobUrl = urlApi.createObjectURL(blob);
-    frameEl.__wavedBlobUrl = nextBlobUrl;
-    frameEl.__wavedBlobUrlApi = urlApi;
+    frameEl.__halcyonBlobUrl = nextBlobUrl;
+    frameEl.__halcyonBlobUrlApi = urlApi;
     frameEl.src = nextBlobUrl;
     if (prevBlobUrl) {
       setTimeout(() => {
@@ -6093,11 +6097,11 @@
       standaloneHistIdx = standaloneHistory.length - 1;
     }
 
-    if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.wavedGame)) {
+    if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.halcyonGame)) {
       const addrEl = (frameEl?.ownerDocument || document).getElementById("address");
       if (addrEl) addrEl.value = cleanTarget;
     }
-    try { window.dispatchEvent(new CustomEvent("waved-frame-url", { detail: { frameEl, url: cleanTarget } })); } catch { }
+    try { window.dispatchEvent(new CustomEvent("halcyon-frame-url", { detail: { frameEl, url: cleanTarget } })); } catch { }
 
     cleanupSession(frameEl);
     const token = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -6146,11 +6150,11 @@
       if (res.finalUrl && res.finalUrl !== cleanTarget) {
         sess.currentUrl = res.finalUrl;
         if (pushHist && standaloneHistIdx >= 0) standaloneHistory[standaloneHistIdx] = res.finalUrl;
-        if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.wavedGame)) {
+        if (!frameEl.hidden && !(frameEl.dataset && frameEl.dataset.halcyonGame)) {
           const addrEl2 = (frameEl?.ownerDocument || document).getElementById("address");
           if (addrEl2) addrEl2.value = res.finalUrl;
         }
-        try { window.dispatchEvent(new CustomEvent("waved-frame-url", { detail: { frameEl, url: res.finalUrl } })); } catch { }
+        try { window.dispatchEvent(new CustomEvent("halcyon-frame-url", { detail: { frameEl, url: res.finalUrl } })); } catch { }
       }
 
       const contentType = getHeaderValue(res.headers, "content-type").toLowerCase();
@@ -6203,7 +6207,7 @@
     return { send: pair[0], close: pair[1] };
   }
 
-  window.__wavedStandalone = {
+  window.__halcyonStandalone = {
     render: renderStandaloneProxyPage,
     wispRequest,
     connectWebSocket: connectWispWebSocket,
@@ -6222,11 +6226,11 @@
       }
       wispFailedUntil.delete(norm.toLowerCase());
       activeWispUrl = norm;
-      try { window.__WAVED_WISP_URL = norm; } catch { }
+      try { window.__HALCYON_WISP_URL = norm; } catch { }
       invalidateWispTransport("fast");
       invalidateWispTransport("bulk");
       getWispTransport("fast").catch(() => { });
-      try { window.dispatchEvent(new CustomEvent("waved-wisp-change")); } catch { }
+      try { window.dispatchEvent(new CustomEvent("halcyon-wisp-change")); } catch { }
       return true;
     },
     getWispStats: () => ({
@@ -6275,7 +6279,7 @@
     getSessionStats
   };
 
-  window.__WAVED_WISP_LATENCIES = window.__WAVED_WISP_LATENCIES || new Map();
+  window.__HALCYON_WISP_LATENCIES = window.__HALCYON_WISP_LATENCIES || new Map();
   function prewarmAllWispsOnBoot() {
     try {
       const pool = (typeof getWispPool === "function" ? getWispPool() : []).slice();
@@ -6284,7 +6288,7 @@
       if (typeof resolveWorkingWispUrl === "function") {
         resolveWorkingWispUrl().then((best) => {
           if (best) {
-            try { window.__WAVED_WISP_URL = best; } catch {}
+            try { window.__HALCYON_WISP_URL = best; } catch {}
           }
         }).catch(() => {});
       }
@@ -6296,7 +6300,7 @@
           if (done) return;
           done = true;
           clearTimeout(tm);
-          window.__WAVED_WISP_LATENCIES.set(u, ms);
+          window.__HALCYON_WISP_LATENCIES.set(u, ms);
           try { ws && ws.close(); } catch {}
           res({ u, ms });
         };
@@ -6310,16 +6314,21 @@
 
       Promise.all(pool.slice(0, 12).map(probeOne)).then((results) => {
         const alive = results.filter((r) => r.ms > 0).sort((a, b) => a.ms - b.ms);
-        if (alive.length && !userPinnedWisp && typeof window.__wavedStandalone?.setWispUrl === "function") {
+        if (alive.length && !userPinnedWisp && typeof window.__halcyonStandalone?.setWispUrl === "function") {
           const cur = getWispUrl();
-          const curMs = window.__WAVED_WISP_LATENCIES.get(cur);
+          const curMs = window.__HALCYON_WISP_LATENCIES.get(cur);
           if (!curMs || curMs < 0 || alive[0].ms + 120 < curMs) {
             activeWispUrl = alive[0].u;
-            try { window.__WAVED_WISP_URL = alive[0].u; } catch {}
+            try { window.__HALCYON_WISP_URL = alive[0].u; } catch {}
           }
         }
       }).catch(() => {});
     } catch {}
   }
-  prewarmAllWispsOnBoot();
+  // once, when the Browser opens: find the fastest relay
+  let woke = false;
+  window.__halcyonStandalone.wake = () => { if (woke) return; woke = true; prewarmAllWispsOnBoot(); };
+  window.__halcyonStandalone.relays = PUBLIC_WISP;
+  // "auto" goes back to picking the fastest
+  window.__halcyonStandalone.autoWisp = () => { userPinnedWisp = false; customWispUrl = ""; return window.__halcyonStandalone.probeAllWisp(true); };
 })();

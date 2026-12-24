@@ -1,8 +1,8 @@
 
-window.WavedState = (() => {
+window.HalcyonState = (() => {
   'use strict';
 
-  const STORE_KEY = 'wavedos.state.v5';
+  const STORE_KEY = 'hal.state.v5';
   const BOOT_TIME = Date.now();
   const BRAND = 'Halcyon';
 
@@ -12,7 +12,7 @@ window.WavedState = (() => {
     { id: 'halcyon', name: 'Blue', bg: '#16181d', acc: '#2f9bf0' },
     { id: 'graphite', name: 'Graphite', bg: '#18191b', acc: '#9aa0a8' },
     { id: 'mono', name: 'Mono', bg: '#0c0e14', acc: '#ffffff' },
-    { id: 'waved', name: 'Sky', bg: '#101219', acc: '#8ab4f8' },
+    { id: 'sky', name: 'Sky', bg: '#101219', acc: '#8ab4f8' },
     { id: 'midnight', name: 'Midnight', bg: '#090c14', acc: '#60a5fa' },
     { id: 'void', name: 'Void', bg: '#09090b', acc: '#e4e4e7' },
     { id: 'rose', name: 'Rose', bg: '#180d13', acc: '#f472b6' },
@@ -99,9 +99,8 @@ window.WavedState = (() => {
     terminalWsUrl: '',
     terminalToken: '',
 
-    aiApiKey: '',
     aiInstructions: '',
-    aiModel: 'gemini-3.8-flash',
+    aiModel: '',
 
     searchEngine: 'duckduckgo',
     browserIdentity: 'mirror',
@@ -126,13 +125,12 @@ window.WavedState = (() => {
     cloakIcon: '',
     panicKey: '',
     panicRedirect: 'https://www.google.com',
-    dnd: false,
-    webApps: []
+    dnd: false
   };
 
   // a deep copy, so nothing can change DEFAULTS by accident
   // a new visitor starts on a random wallpaper (the loading screen already picked it, so it doesn't change halfway)
-  const VIDEOS = window.WavedWallpaper.PRESETS.map(p => p.id);
+  const VIDEOS = window.HalcyonWallpaper.PRESETS.map(p => p.id);
   const randomWp = () => VIDEOS.includes(window.__HAL_WP) ? window.__HAL_WP : VIDEOS[Math.floor(Math.random() * VIDEOS.length)];
   const fresh = () => ({ ...JSON.parse(JSON.stringify(DEFAULTS)), wallpaper: randomWp(), _uiV2: true, _uiV3: true, _uiV55: true, _uiV8: true, _uiV9: true, _uiV10: true });
   let state = load();
@@ -149,16 +147,14 @@ window.WavedState = (() => {
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-      const savedExp = (() => { try { return JSON.parse(localStorage.getItem('waved_exp_flags_v1') || 'null'); } catch { return null; } })();
+      const savedExp = (() => { try { return JSON.parse(localStorage.getItem('hal_exp_flags_v1') || 'null'); } catch { return null; } })();
       const merged = {
         ...fresh(), ...raw,
         account: { ...DEFAULTS.account },
         widgets: { ...DEFAULTS.widgets, ...(raw.widgets || {}) },
         stage: raw.stage || fromOldPlayer(raw.ibaila),
-        expFlags: { ...DEFAULTS.expFlags, ...(savedExp && typeof savedExp === 'object' ? savedExp : {}), ...(raw.expFlags || {}) },
-        webApps: Array.isArray(raw.webApps) ? raw.webApps : []
+        expFlags: { ...DEFAULTS.expFlags, ...(savedExp && typeof savedExp === 'object' ? savedExp : {}), ...(raw.expFlags || {}) }
       };
-      if (merged.wallpaper === 'wave-jpg' || merged.wallpaper === 'waved-motion') merged.wallpaper = 'aurora';
       // one-time move off the old busy default to the new Aurora background
       if (!raw._uiV2) {
         if (!raw.wallpaper || raw.wallpaper === 'kinetic-shapes') merged.wallpaper = 'aurora';
@@ -186,6 +182,8 @@ window.WavedState = (() => {
       if (!raw._uiV10) { merged.iconStyle = 'clear'; merged._uiV10 = true; }   // icons without backgrounds are the new look
       if (merged.wallpaper !== 'custom' && !VIDEOS.includes(merged.wallpaper)) merged.wallpaper = randomWp();   // the drawn backgrounds are gone
 
+      if (!THEMES.some(t => t.id === merged.themeId) && merged.themeId !== 'custom') merged.themeId = 'sky';   // Sky had another id once
+      delete merged.aiApiKey; delete merged.webApps;   // the AI needs no key now, and sites can't be pinned any more
       delete merged.ibaila; for (const k of ['dockOrder', 'dockExtra', 'dockHidden']) if (Array.isArray(merged[k])) merged[k] = merged[k].map(x => x === 'ibaila' ? 'stage' : x);
       return merged;
     } catch {
@@ -325,7 +323,7 @@ window.WavedState = (() => {
     root.dataset.blur = state.liveGlass ? 'live' : 'fast';
     root.dataset.anim = state.animations === false ? 'off' : 'on';
     let theme = THEMES.find(t => t.id === state.themeId) || THEMES[0];
-    const wp = window.WavedWallpaper?.PRESETS.find(p => p.id === state.wallpaper);
+    const wp = window.HalcyonWallpaper?.PRESETS.find(p => p.id === state.wallpaper);
     if (theme.id === 'auto' && wp) theme = { ...theme, acc: wp.acc, bg: wp.tint };
     const season = state.holiday === 'auto' ? HOLIDAYS[autoHoliday()] : HOLIDAYS[state.holiday];
     const acc = season || (state.themeId === 'custom' && /^#[0-9a-f]{6}$/i.test(state.customAccent || '') ? state.customAccent : theme.acc);
@@ -345,17 +343,17 @@ window.WavedState = (() => {
     root.classList.toggle('dock-autohide', !!state.dockAutoHide);
     root.style.setProperty('--font-sans', FONTS[state.font] || FONTS.system);
 
-    window.WavedWallpaper?.apply(state.wallpaper, state.customWallpaper);
+    window.HalcyonWallpaper?.apply(state.wallpaper, state.customWallpaper);
     applyCloak();
 
     if (state.expFlags && typeof state.expFlags === 'object') {
-      window.__WAVED_EXP_FLAGS = { ...DEFAULTS.expFlags, ...state.expFlags, blockWebRtc: true };
-      try { localStorage.setItem('waved_exp_flags_v1', JSON.stringify(window.__WAVED_EXP_FLAGS)); } catch { }
+      window.__HALCYON_EXP_FLAGS = { ...DEFAULTS.expFlags, ...state.expFlags, blockWebRtc: true };
+      try { localStorage.setItem('hal_exp_flags_v1', JSON.stringify(window.__HALCYON_EXP_FLAGS)); } catch { }
     }
 
     const wpEl = document.getElementById('lock-wp-name');
     if (wpEl) {
-      const p = window.WavedWallpaper?.PRESETS.find(x => x.id === state.wallpaper);
+      const p = window.HalcyonWallpaper?.PRESETS.find(x => x.id === state.wallpaper);
       wpEl.textContent = p ? p.name : 'Custom';
     }
     const clockWidget = document.getElementById('desktop-clock-widget');
@@ -363,7 +361,7 @@ window.WavedState = (() => {
   }
 
   function cycleWallpaper() {
-    const list = window.WavedWallpaper.PRESETS;
+    const list = window.HalcyonWallpaper.PRESETS;
     const idx = list.findIndex(w => w.id === state.wallpaper);
     const next = list[(idx + 1) % list.length];
     set({ wallpaper: next.id });
@@ -372,7 +370,7 @@ window.WavedState = (() => {
 
   // Modern clock -> each ASCII font -> back to Modern
   function cycleClockFont() {
-    const order = window.WavedASCII.FONT_ORDER;
+    const order = window.HalcyonASCII.FONT_ORDER;
     if (state.clockStyle !== 'ascii') { set({ clockStyle: 'ascii', clockFont: order[0] }); toast(`Clock: ASCII ${order[0]}`); return; }
     const idx = order.indexOf(state.clockFont);
     if (idx >= order.length - 1) { set({ clockStyle: 'modern' }); toast('Clock: Modern'); return; }
@@ -469,31 +467,31 @@ window.WavedState = (() => {
     return true;
   }
 
-  function wavedKeys() {
+  function savedKeys() {
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('wavedos.')) keys.push(k);
+      if (k && k.startsWith('hal.')) keys.push(k);
     }
     return keys;
   }
 
   function exportData() {
     const out = {};
-    wavedKeys().forEach(k => { out[k] = localStorage.getItem(k); });
+    savedKeys().forEach(k => { out[k] = localStorage.getItem(k); });
     // a backup file gets shared and synced: never put keys or tokens in it
     try {
       const s = JSON.parse(out[STORE_KEY] || 'null');
-      if (s) { delete s.aiApiKey; delete s.terminalToken; out[STORE_KEY] = JSON.stringify(s); }
+      if (s) { delete s.terminalToken; out[STORE_KEY] = JSON.stringify(s); }
     } catch { }
     return JSON.stringify(out, null, 2);
   }
 
   function importData(json) {
-    const obj = JSON.parse(json);
-    if (!obj || typeof obj !== 'object' || !Object.keys(obj).some(k => k.startsWith('wavedos.'))) throw new Error('Not a Halcyon backup');
-    const keep = { aiApiKey: state.aiApiKey, terminalToken: state.terminalToken };
-    Object.entries(obj).forEach(([k, v]) => { if (k.startsWith('wavedos.') && typeof v === 'string') localStorage.setItem(k, v); });
+    const obj = window.HalcyonKeys.toNow(JSON.parse(json));
+    if (!obj || typeof obj !== 'object' || !Object.keys(obj).some(k => k.startsWith('hal.'))) throw new Error('Not a Halcyon backup');
+    const keep = { terminalToken: state.terminalToken };
+    Object.entries(obj).forEach(([k, v]) => { if (k.startsWith('hal.') && typeof v === 'string') localStorage.setItem(k, v); });
     state = load();
     for (const k of Object.keys(keep)) if (keep[k] && !state[k]) state[k] = keep[k];
     save();
@@ -502,15 +500,14 @@ window.WavedState = (() => {
   }
 
   function clearData(prefix) {
-    wavedKeys().filter(k => !prefix || k.startsWith(prefix)).forEach(k => localStorage.removeItem(k));
+    savedKeys().filter(k => !prefix || k.startsWith(prefix)).forEach(k => localStorage.removeItem(k));
   }
 
   function resetAll() {
     const picked = state.pickedWallpaper;
-    const webApps = state.webApps;   // pinned sites are data, not a preference
     localStorage.removeItem(STORE_KEY);
-    try { localStorage.removeItem('waved_exp_flags_v1'); } catch { }
-    state = { ...fresh(), webApps, pickedWallpaper: picked };
+    try { localStorage.removeItem('hal_exp_flags_v1'); } catch { }
+    state = { ...fresh(), pickedWallpaper: picked };
     save();
     applyVisuals();
     emit('change', state);
@@ -520,7 +517,7 @@ window.WavedState = (() => {
 
   return {
     BRAND, THEMES, HOLIDAYS, FONTS, USER_AGENTS, CLOAK_PRESETS, SEARCH_ENGINES,
-    get WALLPAPERS() { return window.WavedWallpaper.PRESETS; },
+    get WALLPAPERS() { return window.HalcyonWallpaper.PRESETS; },
     get, set, on, emit, toast, getNotifications, clearNotifications, uptimeString, applyVisuals,
     cycleWallpaper, cycleClockFont, openInAboutBlank, openInBlob, isAlreadyCloaked, getCloakMeta,
     exportData, importData, clearData, resetAll, cleanHtml: buildCleanCloakHtml

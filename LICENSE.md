@@ -50,12 +50,7 @@ These belong to their makers and stay under their own licenses. Nothing in this 
 | Scramjet (MercuryWorkshop) | used by the Browser, inside `js/` | AGPL-3.0, `licenses/AGPL-3.0.txt` | https://github.com/MercuryWorkshop/scramjet |
 | Epoxy (MercuryWorkshop) | used by the Browser, inside `js/` | AGPL-3.0, `licenses/AGPL-3.0.txt` | https://github.com/MercuryWorkshop/epoxy-tls |
 | Firebase JavaScript SDK 13.5.1 (Google LLC) | `js/vendor-firebase.js` | Apache-2.0, `licenses/Apache-2.0.txt` | https://github.com/firebase/firebase-js-sdk |
-| Boxedwine | `exe/wine/` | GPL-2.0-or-later, `exe/wine/LICENSE-Boxedwine.txt` | npm `@ai-ecoverse/wasm-boxedwine` 26.1.0-2, unmodified |
-| Wine and its files | `exe/wine/` | LGPL and others, `exe/wine/LICENSE-Wine-filesystem.txt` | npm `@ai-ecoverse/boxedwine-fs` 48.0.0-1, unmodified; `exe/wine/SOURCES-Wine-filesystem.md` |
-| DOSBox and js-dos emulators | `exe/dos/` | GPL-2.0, `exe/dos/LICENSE.txt` | npm `emulators` 8.5.3, unmodified; https://github.com/js-dos/emulators |
 | Fonts: Inter, Montserrat, JetBrains Mono, Silkscreen, Big Shoulders Display | `fonts/` | SIL Open Font License 1.1, `fonts/*-OFL.txt` | |
-
-More notices are in `exe/wine/THIRD-PARTY-NOTICES.md`.
 
 Wallpapers, music, games, websites and other content shown in Halcyon belong to their own makers. This license gives you no rights to them.
 

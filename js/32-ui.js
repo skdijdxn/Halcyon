@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const I = () => window.WavedIcons;
+  const I = () => window.HalcyonIcons;
   const ic = name => { try { return I()?.ui?.(name) || ''; } catch { return ''; } };
   const appIc = id => { try { return I()?.app?.(id) || ''; } catch { return ''; } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -72,7 +72,7 @@
     });
   }
   const norm = (a, b) => typeof a === 'string' ? { message: a, ...(typeof b === 'string' ? { value: b } : b || {}) } : (a || {});
-  window.WavedDialog = {
+  window.HalcyonDialog = {
     confirm: (a, b) => dialog({ okText: 'OK', ...norm(a, b) }),
     prompt: (a, b) => dialog({ input: true, okText: 'OK', ...norm(a, b) }),
     alert: (a, b) => dialog({ noCancel: true, okText: 'OK', ...norm(a, b) }).then(() => undefined),
@@ -194,11 +194,11 @@
   window.addEventListener('blur', () => closeMenus(0));
   window.addEventListener('resize', () => closeMenus(0));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuStack.length) closeMenus(0); });
-  window.WavedMenu = { open: openMenu, close: () => closeMenus(0) };
+  window.HalcyonMenu = { open: openMenu, close: () => closeMenus(0) };
 
   /* ---------- what each right-click shows ---------- */
-  const WM = () => window.WavedWM;
-  const ST = () => window.WavedState;
+  const WM = () => window.HalcyonWM;
+  const ST = () => window.HalcyonState;
   const toast = t => ST()?.toast?.(t);
   const editable = el => el && (el.isContentEditable || (el.tagName === 'TEXTAREA') ||
     (el.tagName === 'INPUT' && /^(text|search|url|email|password|tel|number|)$/i.test(el.type || '')));
@@ -255,9 +255,9 @@
   function desktopItems() {
     const st = ST().get();
     const wm = WM();
-    const apps = wm.getApps().filter(a => !a.isWebApp && a.id !== 'webapps').sort((a, b) => a.name.localeCompare(b.name));
+    const apps = wm.getApps().sort((a, b) => a.name.localeCompare(b.name));
     const wins = wm.getWindows();
-    const presets = window.WavedWallpaper?.PRESETS || [];
+    const presets = window.HalcyonWallpaper?.PRESETS || [];
     return [
       { row: [
         { label: 'Apps', icon: ic('grid'), action: () => window.HalcyonShell?.toggleLauncher(true) },
@@ -301,7 +301,6 @@
         ]
       },
       'sep',
-      { label: 'Pin Web App…', icon: ic('pin'), action: () => wm.open('webapps') },
       { label: 'Lock Screen', icon: ic('lock'), hint: 'Ctrl+L', action: () => ST().emit('os:lock') }
     ];
   }
@@ -312,8 +311,8 @@
     const app = wm.getApp(id);
     if (!app) return null;
     const wins = wm.getWindows().filter(w => w.app.id === id);
-    const builtIn = !app.isWebApp && id !== 'webapps';
-    const items = [{ header: app.name, icon: btn.querySelector('svg, .wa-dock-ico') ? '' : appIc(id) }];
+    const builtIn = true;
+    const items = [{ header: app.name, icon: btn.querySelector('svg') ? '' : appIc(id) }];
     if (wins.length) {
       wins.forEach((w, i) => items.push({ label: wins.length > 1 ? `${w.titleEl?.textContent || app.name} (${i + 1})` : 'Show Window', icon: ic('expand'), action: () => w.minimized ? wm.restore(w.id) : wm.focus(w.id) }));
       if (app.multiInstance) items.push({ label: 'New Window', icon: ic('plus'), action: () => wm.open(id) });
@@ -326,16 +325,6 @@
         { label: 'Reset Dock', icon: ic('reload'), action: () => { ST().set({ dockOrder: null, dockExtra: [], dockHidden: [] }); ST().emit('dock:refresh'); } });
       const kept = dockRegion().some(x => x.dataset?.appId === id);
       items.push({ label: kept ? 'Remove from Dock' : 'Keep in Dock', icon: ic(kept ? 'close' : 'pin'), action: () => window.HalcyonShell.pinToDock(id, !kept) });
-    }
-    if (app.isWebApp) {
-      const meta = app.webAppMeta || {};
-      items.push('sep',
-        { label: 'Open in Browser', icon: ic('globe'), disabled: !meta.url, action: () => wm.open('browser', { url: meta.url }) },
-        {
-          label: 'Remove from Dock', icon: ic('trash'), danger: true, action: async () => {
-            if (await window.WavedDialog.confirm({ title: 'Remove from Dock', message: `Remove "${app.name}" from the Dock and your Web Apps?`, okText: 'Remove', danger: true })) window.WavedWebApps?.removeApp?.(id);
-          }
-        });
     }
     if (wins.length) items.push('sep', { label: wins.length > 1 ? 'Close All Windows' : 'Close', icon: ic('close'), danger: true, action: () => wm.closeByApp(id) });
     return items;
@@ -373,7 +362,7 @@
     const dockBtn = t.closest('#dock .dock-item[data-app-id]');
     if (dockBtn) { const it = dockItems(dockBtn); if (it) return show(it); e.preventDefault(); return; }
     if (t.closest('#dock-wrap')) {
-      return show([{ label: 'Reset Dock', icon: ic('reload'), action: () => { ST().set({ dockOrder: null, dockExtra: [], dockHidden: [] }); ST().emit('dock:refresh'); } }, { label: 'Dock Settings\u2026', icon: ic('sliders'), action: () => WM().open('settings', { tab: 'desktop' }) }, { label: 'Pin Web App…', icon: ic('pin'), action: () => WM().open('webapps') }]);
+      return show([{ label: 'Reset Dock', icon: ic('reload'), action: () => { ST().set({ dockOrder: null, dockExtra: [], dockHidden: [] }); ST().emit('dock:refresh'); } }, { label: 'Dock Settings\u2026', icon: ic('sliders'), action: () => WM().open('settings', { tab: 'desktop' }) }]);
     }
 
     const winEl = t.closest('.wos-window');
@@ -387,20 +376,23 @@
       if (sel) pre.push({ label: 'Copy', icon: ic('copy'), hint: MOD + 'C', action: () => copyText(sel) },
         { label: `Search the Web for “${sel.length > 24 ? sel.slice(0, 24) + '…' : sel}”`, icon: ic('search'), action: () => WM().open('browser', { url: 'https://duckduckgo.com/?q=' + encodeURIComponent(sel) }) }, 'sep');
       // inside an app's own content, keep any app-specific menu it may add
-      if (!pre.length && !t.closest('.wos-titlebar') && e.defaultPrevented) return;
+      if (!pre.length && !t.closest('.wos-titlebar')) return;   // the app gets it first; the handler below shows the window's menu if it has none
       return show([...pre, ...windowItems(rec)]);
     }
     if (t.closest('#topbar')) return show(desktopItems());
     if (t.closest('#desktop, #wallpaper-layer, #desktop-shell')) return show(desktopItems());
   }, true);
+  document.addEventListener('contextmenu', e => {
+    const winEl = !e.defaultPrevented && e.target instanceof Element && e.target.closest('.wos-window'), rec = winEl && WM().getWindows().find(w => w.el === winEl); if (!rec) return;
+    e.preventDefault(); closeMenus(0); const r = e.target.getBoundingClientRect(), kb = e.button !== 2 && !e.clientX && !e.clientY; openMenu(windowItems(rec), kb ? r.left + 12 : e.clientX, kb ? r.top + 12 : e.clientY, { keyboard: kb });
+  });
 
   /* ============================== Dock: drag icons to rearrange ============================== */
   function dockRegion() {
     const dock = document.getElementById('dock');
     if (!dock) return [];
     const kids = [...dock.children];
-    const seps = kids.filter(k => k.classList.contains('dock-sep'));
-    const end = seps.length >= 2 ? kids.indexOf(seps[seps.length - 1]) : kids.length;
+    const cut = kids.findIndex(k => k.classList.contains('dock-temp')), end = cut < 0 ? kids.length : cut;   // what's behind that line is only open, not kept
     return kids.slice(0, end).filter(k => !k.classList.contains('dock-launch'));
   }
   function saveDockFromDom() {

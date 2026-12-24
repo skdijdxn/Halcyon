@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const CHAT_STORE = 'wavedos.chat.v1';
+  const CHAT_STORE = 'hal.chat.v1';
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -15,7 +15,7 @@
       const idx = blocks.length;
       blocks.push(
         `<div class="chat-codeblock">` +
-        `<div class="chat-codehead"><span>${lang || 'code'}</span><button type="button" class="chat-codecopy">${window.WavedIcons.ui('copy')}<span>Copy</span></button></div>` +
+        `<div class="chat-codehead"><span>${lang || 'code'}</span><button type="button" class="chat-codecopy">${window.HalcyonIcons.ui('copy')}<span>Copy</span></button></div>` +
         `<pre><code>${code.replace(/\n$/, '')}</code></pre></div>`
       );
       return `@@CODE${idx}@@`;
@@ -70,7 +70,7 @@
     try { localStorage.setItem(CHAT_STORE, JSON.stringify(data)); } catch { }
   }
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'chat',
     name: 'Halcyon AI',
     short: 'Halcyon AI',
@@ -78,8 +78,8 @@
     width: 920,
     height: 610,
     mount(container, win) {
-      const I = window.WavedIcons;
-      const MODELS = window.WavedAI.MODELS;
+      const I = window.HalcyonIcons;
+      const MODELS = window.HalcyonAI.MODELS;
       const store = loadStore();
       let filter = '', isSending = false, abortCtrl = null, railOpen = true;
 
@@ -111,7 +111,6 @@
                 <div class="chat-empty-atom">${I.app('chat')}</div>
                 <div class="chat-empty-title">Halcyon AI</div>
                 <div class="chat-empty-sub">Ask anything</div>
-                <div class="chat-nokey" hidden><span>Add your own Gemini API key to start chatting. It stays in this browser.</span><button type="button" class="wos-btn wos-btn-primary chat-addkey">Add a key</button></div>
                 <div class="chat-ideas">${['Explain a topic simply', 'Write a short story', 'Debug some code', 'Plan my week'].map(t => `<button type="button">${t}</button>`).join('')}</div>
               </div>
               <div class="chat-thread" hidden></div>
@@ -122,6 +121,7 @@
                 <textarea class="chat-textarea" rows="1" placeholder="Message…"></textarea>
                 <button type="button" class="wos-btn chat-send-btn" aria-label="Send">${I.ui('send')}</button>
               </div>
+              <div class="chat-by">Powered by Surge. AI can be wrong, so check anything important.</div>
             </div>
           </section>
         </div>
@@ -137,7 +137,7 @@
       const taEl = container.querySelector('.chat-textarea');
       const sendBtn = container.querySelector('.chat-send-btn');
 
-      modelSel.value = window.WavedState.get('aiModel') || MODELS[0].id;
+      modelSel.value = window.HalcyonAI.model;
       const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const getActive = () => store.chats.find(c => c.id === store.activeId) || null;
 
@@ -171,18 +171,10 @@
         });
       }
 
-      const syncKey = () => {
-        const has = !!window.WavedAI.resolveKey();
-        container.querySelector('.chat-nokey').hidden = has;
-        container.querySelector('.chat-ideas').hidden = !has;
-      };
-      container.querySelector('.chat-addkey').addEventListener('click', () => window.WavedWM.open('settings', { tab: 'ai' }));
       container.querySelectorAll('.chat-ideas button').forEach(b => b.addEventListener('click', () => { taEl.value = b.textContent + ': '; taEl.focus(); }));
-      const unsubKey = window.WavedState.on('change', syncKey);
 
       function renderThread() {
         const c = getActive();
-        syncKey();
         if (!c || !c.messages.length) {
           emptyEl.hidden = false;
           threadEl.hidden = true;
@@ -279,7 +271,7 @@
         if (!text) return;
 
         if (text === '/clear') { taEl.value = ''; createChat(); return; }
-        if (text === '/key') { taEl.value = ''; window.WavedWM.open('settings', { tab: 'ai' }); return; }
+        
 
         let chat = getActive();
         if (!chat) chat = createChat();
@@ -312,9 +304,9 @@
         };
 
         try {
-          const res = await window.WavedAI.stream({
+          const res = await window.HalcyonAI.stream({
             contents,
-            system: (window.WavedState.get('aiInstructions') || '').trim(),
+            system: (window.HalcyonState.get('aiInstructions') || '').trim(),
             model: chosenModel,
             signal: abortCtrl.signal,
             onText: t => { waitMsg.text = t; queueUpdate(); },
@@ -327,7 +319,7 @@
             if (!waitMsg.text.trim()) waitMsg.text = '_Stopped._';
           } else {
             waitMsg.error = true;
-            waitMsg.text = (waitMsg.text ? waitMsg.text + '\n\n' : '') + `Error: ${err?.message || 'Request failed'}`;
+            waitMsg.text = (waitMsg.text ? waitMsg.text + '\n\n' : '') + `${err?.message || 'Something went wrong. Try again.'}`;
           }
         } finally {
           waitMsg.streaming = false;
@@ -348,7 +340,7 @@
         railEl.classList.toggle('collapsed', !railOpen);
       });
       searchEl.addEventListener('input', () => { filter = searchEl.value; renderSidebar(); });
-      modelSel.addEventListener('change', () => window.WavedState.set({ aiModel: modelSel.value }));
+      modelSel.addEventListener('change', () => window.HalcyonState.set({ aiModel: modelSel.value }));
       taEl.addEventListener('input', () => {
         taEl.style.height = 'auto';
         taEl.style.height = Math.min(taEl.scrollHeight, 160) + 'px';
@@ -361,7 +353,7 @@
       render();
       setTimeout(() => taEl.focus(), 40);
 
-      return { cleanup() { unsubKey(); abortCtrl?.abort(); } };
+      return { cleanup() { abortCtrl?.abort(); } };
     }
   });
 })();

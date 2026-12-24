@@ -565,10 +565,10 @@
     if (outEl.childNodes.length > 2200) {
       while (outEl.childNodes.length > 1600) outEl.removeChild(outEl.firstChild);
     }
-    outEl.scrollTop = outEl.scrollHeight;
+    const box = outEl.closest('.tx-scroll') || outEl; box.scrollTop = box.scrollHeight;
   }
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'terminal',
     name: 'Terminal',
     short: 'Terminal',
@@ -586,30 +586,20 @@
       const history = [];
       let histIdx = -1;
       const sshSessionId = Math.random().toString(36).slice(2, 9);
+      const shState = { cwd: '/Home', history: [] }, me = (window.HalcyonAccount?.info?.().login || 'guest').split('@')[0].toLowerCase(), here = () => shState.cwd === '/Home' ? '~' : shState.cwd.replace(/^\/Home/, '~');
       let sshAuthPending = null;
       let sshSession = null;
 
       container.innerHTML = `
-        <div class="term-app">
-          <div class="term-conn-bar">
-            <span class="term-dot"></span>
-            <span class="term-status-lbl dim mono" style="font-size:11.5px;flex:1;">Connecting…</span>
-            <span class="term-pty-badge mono" hidden>PTY</span>
-            <button type="button" class="wos-btn t-ssh-key-btn" style="height:24px;font-size:11px;" hidden>Use Key</button>
-            <button type="button" class="wos-btn t-ssh-paste-btn" style="height:24px;font-size:11px;" hidden>Paste Key</button>
-            <button type="button" class="wos-btn t-ssh-disc-btn" style="height:24px;font-size:11px;" hidden>Disconnect SSH</button>
-            <button type="button" class="wos-btn t-reconn-btn" style="height:24px;font-size:11px;" hidden>Reconnect</button>
-            <button type="button" class="wos-btn t-clear-btn" style="height:24px;font-size:11px;">Clear</button>
-            <input type="file" class="t-ssh-key-file" hidden />
-          </div>
-          <div class="term-pty-wrap" tabindex="0" hidden>
-            <pre class="term-pty-screen" aria-label="Interactive Linux PTY"></pre>
-          </div>
-          <div class="term-output"></div>
-          <div class="term-input-row">
-            <span class="term-prompt">root@halcyon:~$</span>
-            <input type="text" class="term-input" autocomplete="off" spellcheck="false" aria-label="Command" />
-          </div>
+        <div class="tx">
+          <div class="tx-bar"><span class="term-dot"></span><span class="term-status-lbl"></span><span class="term-pty-badge" hidden>Interactive</span><span class="cx-gap"></span>
+            <button type="button" class="wos-btn t-ssh-key-btn" hidden>Use key</button><button type="button" class="wos-btn t-ssh-paste-btn" hidden>Paste key</button><button type="button" class="wos-btn t-ssh-disc-btn" hidden>Disconnect</button><button type="button" class="wos-btn t-reconn-btn" hidden>Reconnect</button>
+            <button type="button" class="ib t-less" title="Smaller text" aria-label="Smaller text">A\u2212</button><button type="button" class="ib t-plus" title="Bigger text" aria-label="Bigger text">A+</button><button type="button" class="ib t-copy" title="Copy everything" aria-label="Copy everything">${window.HalcyonIcons.ui('copy')}</button><button type="button" class="ib t-clear-btn" title="Clear (Ctrl L)" aria-label="Clear">${window.HalcyonIcons.ui('trash')}</button>
+            <input type="file" class="t-ssh-key-file" hidden></div>
+          <div class="term-pty-wrap" tabindex="0" hidden><pre class="term-pty-screen" aria-label="Interactive Linux terminal"></pre></div>
+          <div class="tx-scroll"><div class="term-output"></div>
+            <div class="term-input-row"><span class="term-prompt"></span><div class="tx-field"><span class="tx-hint" aria-hidden="true"></span><input type="text" class="term-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div></div></div>
+          <div class="tx-keys">${['help', 'ls', 'neofetch', 'apps', 'theme'].map(k => `<button type="button">${k}</button>`).join('')}</div>
         </div>
       `;
 
@@ -667,6 +657,7 @@
       ro.observe(container);
 
       function setPtyMode(on) {
+        container.querySelector('.tx-scroll').hidden = on;
         ptyMode = !!on;
         ptyWrap.hidden = !ptyMode;
         ptyBadge.hidden = !ptyMode;
@@ -676,7 +667,7 @@
           sshKeyBtn.hidden = true;
           sshPasteBtn.hidden = true;
           sshDiscBtn.hidden = true;
-          statusLbl.textContent = 'Linux PTY · Interactive';
+          statusLbl.textContent = 'Linux';
           syncPtySize();
           setTimeout(() => ptyWrap.focus(), 20);
         }
@@ -716,10 +707,15 @@
         }
       }, { passive: false });
 
+      let promptText = '';
+      const parts = t => { const m = /^([^@\s]+)@([^:\s]+):(.*)\$$/.exec(t); if (!m) { const n = document.createElement('span'); n.textContent = t; return [n]; } return [['u', m[1]], ['h', '@' + m[2]], ['d', m[3]], ['s', '\u276f']].map(([c, x]) => { const n = document.createElement('span'); n.className = c; n.textContent = x; return n; }); };
+      const setPrompt = t => { promptText = t; promptEl.replaceChildren(...parts(t)); };
+      function echo(text) { const d = document.createElement('div'); d.className = 'term-line cmd'; const p = document.createElement('span'); p.className = 'term-prompt'; p.append(...parts(promptText)); d.append(p, document.createTextNode(text)); outEl.appendChild(d); down(); }
+      const scroller = container.querySelector('.tx-scroll'), down = () => { scroller.scrollTop = scroller.scrollHeight; };
       function updatePrompt() {
         if (ptyMode) return;
         if (sshAuthPending) {
-          promptEl.textContent = `${sshAuthPending.target}'s password:`;
+          setPrompt(`${sshAuthPending.target}'s password:`);
           inputEl.type = 'password';
           inputEl.placeholder = 'Enter password (or click Use Key / Paste Key, Esc to cancel)';
           sshKeyBtn.hidden = false;
@@ -734,13 +730,13 @@
         sshDiscBtn.hidden = !sshSession;
         if (sshSession && !sshSession.connecting) {
           const shortR = !sshSession.cwd || sshSession.cwd === '/root' || sshSession.cwd === '~' ? '~' : sshSession.cwd;
-          promptEl.textContent = `${sshSession.user || 'root'}@${sshSession.host}:${shortR}$`;
+          setPrompt(`${sshSession.user || 'root'}@${sshSession.host}:${shortR}$`);
           statusLbl.textContent = `SSH · ${sshSession.target}${sshSession.port && sshSession.port !== '22' ? ':' + sshSession.port : ''}`;
           return;
         }
         const shortDir = currentDir === '/root' || currentDir === '~' ? '~' : currentDir;
-        promptEl.textContent = connected ? `root@halcyon:${shortDir}$` : 'guest@halcyon:~$';
-        if (connected) statusLbl.textContent = 'Linux Shell';
+        setPrompt(connected ? `root@halcyon:${shortDir}$` : `${me}@halcyon:${here()}$`);
+        if (connected) statusLbl.textContent = 'Linux';
       }
 
       function print(text, cls = 'out') {
@@ -748,13 +744,13 @@
         div.className = 'term-line ' + cls;
         div.textContent = text;
         outEl.appendChild(div);
-        outEl.scrollTop = outEl.scrollHeight;
+        down();
       }
 
       function setConnUi(state, msg = '') {
         connected = state === 'live';
         dotEl.className = 'term-dot' + (state === 'live' ? ' live' : state === 'err' ? ' err' : '');
-        statusLbl.textContent = msg || (connected ? (ptyMode ? 'Linux PTY · Interactive' : 'Linux Shell · Connected') : state === 'connecting' ? 'Connecting…' : 'Offline (local fallback)');
+        statusLbl.textContent = msg || (connected ? (ptyMode ? 'Linux' : 'Linux') : state === 'connecting' ? 'Connecting…' : 'Offline (local fallback)');
         reconnBtn.hidden = connected || state === 'connecting';
         updatePrompt();
       }
@@ -915,7 +911,7 @@
       });
       sshPasteBtn.addEventListener('click', async () => {
         if (!sshAuthPending) return;
-        const pasted = await window.WavedDialog.prompt({ title: 'SSH Key', message: 'Paste an SSH private key (PEM / OpenSSH) or a key path on the container (e.g. ~/.ssh/id_ed25519).', multiline: true, okText: 'Use Key' });
+        const pasted = await window.HalcyonDialog.prompt({ title: 'SSH Key', message: 'Paste an SSH private key (PEM / OpenSSH) or a key path on the container (e.g. ~/.ssh/id_ed25519).', multiline: true, okText: 'Use Key' });
         if (!pasted || !pasted.trim()) return;
         const clean = pasted.trim();
         if (clean.includes('PRIVATE KEY')) startSshWithCreds(sshAuthPending, { keyContent: clean });
@@ -939,12 +935,12 @@
         disconnect();
         setConnUi('connecting', 'Connecting…');
 
-        const baseWs = window.WavedLinux?.getWsUrl?.() || TERMINAL_WS_URL;
+        const baseWs = window.HalcyonLinux?.getWsUrl?.() || TERMINAL_WS_URL;
         if (!baseWs) {
-          setConnUi('idle', 'Built-in shell. Type help to see the commands.');
+          setConnUi('idle', 'Halcyon Shell'); reconnBtn.hidden = true;
           return;
         }
-        const tok = (window.WavedState?.get?.('terminalToken') || '').trim();
+        const tok = (window.HalcyonState?.get?.('terminalToken') || '').trim();
         const { cols, rows } = measureGrid();
         let wsUrl = baseWs;
         try {
@@ -966,7 +962,7 @@
         let cwdProbeTimer = 0;
 
         ws.onopen = () => {
-          setConnUi('live', 'Linux Shell');
+          setConnUi('live', 'Linux');
 
           cwdProbeTimer = setTimeout(() => {
             if (!ptyMode && !gotFirstMsg && ws && ws.readyState === WebSocket.OPEN) {
@@ -1019,7 +1015,7 @@
             const msg = JSON.parse(raw);
             if (msg.type === 'pty-ready') {
               setPtyMode(true);
-              setConnUi('live', 'Linux PTY · Interactive');
+              setConnUi('live', 'Linux');
               if (msg.cols && msg.rows) ptyScreen.resize(msg.cols, msg.rows);
               syncPtySize();
               return;
@@ -1068,10 +1064,9 @@
         };
       }
 
-      const shState = { cwd: '/Home', history: [] };
       function runLocal(raw) {
         const line = raw.trim();
-        print(`${promptEl.textContent} ${raw}`, 'cmd');
+        echo(raw);
         if (!line) return;
         const parts = line.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
         const cmd = (parts[0] || '').toLowerCase();
@@ -1079,30 +1074,30 @@
 
         switch (cmd) {
           case 'help':
-            print(window.HalcyonSh?.HELP || 'help, neofetch, open <app>, date, uptime, whoami, calc, lock, clear, exit', 'out');
+            if (window.HalcyonSh?.help) appendAnsi(outEl, window.HalcyonSh.help()); else print('help, neofetch, open <app>, date, uptime, whoami, calc, lock, clear, exit', 'out'); down();
             break;
           case 'ssh':
             print('ssh: waiting for Linux shell connection (openssh-client ready once connected).', 'dim');
             break;
           case 'clear': outEl.innerHTML = ''; break;
-          case 'whoami': print('guest', 'out'); break;
+          case 'whoami': print(me, 'out'); break;
           case 'date': print(new Date().toString(), 'out'); break;
-          case 'uptime': print('up ' + window.WavedState.uptimeString(), 'out'); break;
+          case 'uptime': print('up ' + window.HalcyonState.uptimeString(), 'out'); break;
           case 'neofetch': {
-            const st = window.WavedState.get();
-            appendAnsi(outEl, window.WavedASCII.neofetch({
-              uptime: window.WavedState.uptimeString(),
-              windows: window.WavedWM.getWindows().length,
+            const st = window.HalcyonState.get();
+            appendAnsi(outEl, window.HalcyonASCII.neofetch({
+              uptime: window.HalcyonState.uptimeString(),
+              windows: window.HalcyonWM.getWindows().length,
               wallpaper: st.wallpaper,
               clockFont: st.clockFont,
-              user: 'guest'
+              user: me
             }));
             break;
           }
           case 'open': {
             const target = (args[0] || '').toLowerCase();
-            if (!target) print(window.WavedWM.getApps().map(a => a.id).join('  '), 'out');
-            else if (window.WavedWM.getApp(target)) window.WavedWM.open(target);
+            if (!target) print(window.HalcyonWM.getApps().map(a => a.id).join('  '), 'out');
+            else if (window.HalcyonWM.getApp(target)) window.HalcyonWM.open(target);
             else print('not found: ' + target, 'err');
             break;
           }
@@ -1113,10 +1108,10 @@
             catch { print('syntax error', 'err'); }
             break;
           }
-          case 'lock': window.WavedState.emit('os:lock'); break;
-          case 'exit': window.WavedWM.close(win.id); break;
+          case 'lock': window.HalcyonState.emit('os:lock'); break;
+          case 'exit': window.HalcyonWM.close(win.id); break;
           default:
-            if (!window.HalcyonSh?.run(cmd, args, raw, { print, setPrompt: t => { promptEl.textContent = t; }, out: outEl, st: shState })) print(`sh: ${cmd}: command not found. Type help for the list.`, 'err');
+            if (!window.HalcyonSh?.run(cmd, args, raw, { print, color: t => { appendAnsi(outEl, t); down(); }, me, setPrompt, out: outEl, st: shState })) print(`sh: ${cmd}: command not found. Type help for the list.`, 'err');
         }
       }
 
@@ -1140,15 +1135,7 @@
         }
         if (/^(?:apt|apt-get)\s+install\b/i.test(cmd)) {
           const rawPkgs = cmd.replace(/^(?:apt|apt-get)\s+install\s+/i, '').replace(/(?:^|\s)(?:-y|--yes|--assume-yes)\b/g, '').trim();
-          const pkgs = rawPkgs.split(/\s+/).filter(Boolean);
-          const wantsNeofetch = pkgs.some(p => p.toLowerCase() === 'neofetch');
-          const otherPkgs = pkgs.filter(p => p.toLowerCase() !== 'neofetch');
-          if (wantsNeofetch) {
-            const installOthers = otherPkgs.length ? ` && DEBIAN_FRONTEND=noninteractive apt-get install -y ${otherPkgs.join(' ')}` : '';
-            cmd = `printf '%s\\n' '#!/bin/sh' 'cat << "EOF"' '        .---.     .---.          root@halcyon' '       /     \\   /     \\         ────────────────────────────' '      |  .-.  \\ /  .-.  |        OS: Halcyon x86_64' '   .-'"'"'| /   \\  X  /   \\ |'"'"'-.     Host: Halcyon' ' .'"'"'   |/     \\/ \\/     \\|   '"'"'.   Kernel: Quantum 6.12.0-halcyon' '(     X      ( ● )      X     )  Shell: bash 5.2' ' '"'"'.   |\\     /\\ /\\     /|   .'"'"'   DE: Halcyon Glass' '   '"'"'-'"'"'| \\   /  X  \\   / |'"'"'-'"'"'     CPU: Quantum Tunneling' '      |  '"'"'-'"'"'  / \\  '"'"'-'"'"'  |        GPU: Quantum Tunneling' '       \\     /   \\     /         Memory: Infinite' '        '"'"'---'"'"'     '"'"'---'"'"'          ' 'EOF' > /usr/local/bin/neofetch && chmod +x /usr/local/bin/neofetch && echo "Installed Halcyon neofetch (/usr/local/bin/neofetch)."${installOthers}`;
-          } else if (!/\s(?:-y|--yes|--assume-yes)\b/.test(cmd)) {
-            cmd = `DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y ${rawPkgs}`;
-          }
+          if (!/\s(?:-y|--yes|--assume-yes)\b/.test(cmd)) cmd = `DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y ${rawPkgs}`;
         } else if (/^(?:apt|apt-get)\s+(?:upgrade|dist-upgrade|full-upgrade|remove|purge|autoremove)\b/i.test(cmd) && !/\s(?:-y|--yes)\b/.test(cmd)) {
           cmd = `DEBIAN_FRONTEND=noninteractive ${cmd} -y`;
         }
@@ -1164,7 +1151,21 @@
         return { cmd };
       }
 
+      const hintEl = container.querySelector('.tx-hint'), CMDS = 'ls cd pwd cat tree mkdir touch rm mv cp echo open apps theme wallpaper clock lock neofetch task timer calc date uptime whoami history clear exit help'.split(' ');
+      function options(v) {
+        const m = /(\S*)$/.exec(v)[1], first = !/\s/.test(v.trimStart()), cmd = v.trim().split(/\s+/)[0]; let list = [];
+        if (first) list = CMDS; else if (cmd === 'open') list = window.HalcyonWM.getApps().map(a => a.id); else if (cmd === 'theme') list = window.HalcyonState.THEMES.map(t => t.id); else if (cmd === 'wallpaper') list = window.HalcyonState.WALLPAPERS.map(w => w.id);
+        else if (/^(ls|cd|cat|tree|rm|mv|cp|touch)$/.test(cmd)) { const cut = m.lastIndexOf('/') + 1, dir = m.slice(0, cut), o = []; ((dir.startsWith('~') ? '/Home' + dir.slice(1) : dir.startsWith('/') ? dir : shState.cwd + '/' + dir)).split('/').forEach(k => { if (k === '..') o.pop(); else if (k && k !== '.') o.push(k); }); const base = '/' + o.join('/'), fs = window.HalcyonFS.load(); list = Object.keys(fs).filter(k => k.startsWith(base === '/' ? '/' : base + '/') && !k.slice(base === '/' ? 1 : base.length + 1).includes('/')).filter(k => cmd !== 'cd' || fs[k].type === 'dir').map(k => dir + k.split('/').pop() + (fs[k].type === 'dir' ? '/' : '')); }
+        return [m, m || !first ? list.filter(x => x.toLowerCase().startsWith(m.toLowerCase()) && x !== m) : []];
+      }
+      function hint() { const v = inputEl.value, local = !connected && !sshAuthPending && inputEl.selectionStart === v.length; if (!local || !v) { hintEl.textContent = ''; return; } const [m, l] = options(v); hintEl.innerHTML = ''; if (l[0] && !/\s/.test(l[0])) { const a = document.createElement('i'), b = document.createElement('span'); a.textContent = v; b.textContent = l[0].slice(m.length); hintEl.append(a, b); } }
+      inputEl.addEventListener('input', hint); inputEl.addEventListener('blur', () => { hintEl.textContent = ''; });
       inputEl.addEventListener('keydown', e => {
+        if (!connected && !sshAuthPending && (e.key === 'Tab' || (e.key === 'ArrowRight' && hintEl.textContent && inputEl.selectionStart === inputEl.value.length))) {
+          e.preventDefault(); const [m, l] = options(inputEl.value); if (!l.length) return; let same = l[0]; for (const x of l) while (!x.toLowerCase().startsWith(same.toLowerCase())) same = same.slice(0, -1);
+          const put = e.key === 'ArrowRight' || l.length === 1 ? l[0] : same; if (put.length > m.length) inputEl.value = inputEl.value.slice(0, inputEl.value.length - m.length) + put + (l.length === 1 && !put.endsWith('/') ? ' ' : ''); else { echo(inputEl.value); print(l.slice(0, 60).join('   '), 'dim'); } hint(); return;
+        }
+        if (e.key === 'Enter') hintEl.textContent = '';
         if (e.key === 'Escape' && sshAuthPending) {
           e.preventDefault(); sshAuthPending = null; inputEl.value = '';
           print('SSH login cancelled.', 'dim'); updatePrompt(); return;
@@ -1192,18 +1193,18 @@
           if (trimmed === 'clear') { outEl.innerHTML = ''; return; }
 
           if (sshSession && !sshSession.connecting) {
-            print(`${promptEl.textContent} ${val}`, 'cmd');
+            echo(val);
             if (trimmed) runRemoteSshCommand(trimmed);
             return;
           }
 
-          if (trimmed === 'exit') { window.WavedWM.close(win.id); return; }
+          if (trimmed === 'exit') { window.HalcyonWM.close(win.id); return; }
           if (/^(?:sudo\s+)?neofetch(?:\s|$)/i.test(trimmed)) {
-            print(`${promptEl.textContent} ${val}`, 'cmd');
-            const st = window.WavedState.get();
-            appendAnsi(outEl, window.WavedASCII.neofetch({
-              uptime: window.WavedState.uptimeString(),
-              windows: window.WavedWM.getWindows().length,
+            echo(val);
+            const st = window.HalcyonState.get();
+            appendAnsi(outEl, window.HalcyonASCII.neofetch({
+              uptime: window.HalcyonState.uptimeString(),
+              windows: window.HalcyonWM.getWindows().length,
               wallpaper: st.wallpaper,
               clockFont: st.clockFont,
               user: connected ? 'root' : 'guest'
@@ -1214,7 +1215,7 @@
           if (connected && ws && ws.readyState === WebSocket.OPEN) {
             const parsedSsh = parseSshCommand(trimmed);
             if (parsedSsh) {
-              print(`${promptEl.textContent} ${val}`, 'cmd');
+              echo(val);
               if (parsedSsh.identityFile) {
                 startSshWithCreds(parsedSsh, { keyPath: parsedSsh.identityFile });
               } else {
@@ -1225,7 +1226,7 @@
               }
               return;
             }
-            print(`${promptEl.textContent} ${val}`, 'cmd');
+            echo(val);
             if (trimmed) {
               const norm = normalizeLinuxCommand(trimmed);
               if (norm.localMsg) print(norm.localMsg, 'dim');
@@ -1250,7 +1251,12 @@
         else inputEl.focus();
       });
 
+      let size = 13; try { size = +localStorage.getItem('hal.term.size') || 13; } catch { } const setSize = n => { size = Math.max(10, Math.min(22, n)); container.querySelector('.tx').style.setProperty('--ts', size + 'px'); try { localStorage.setItem('hal.term.size', size); } catch { } }; setSize(size);
+      container.querySelector('.t-less').onclick = () => setSize(size - 1); container.querySelector('.t-plus').onclick = () => setSize(size + 1);
+      container.querySelector('.t-copy').onclick = () => navigator.clipboard?.writeText(ptyMode ? ptyScreenEl.textContent : outEl.innerText).then(() => window.HalcyonState.toast('Copied')).catch(() => { });
+      container.querySelectorAll('.tx-keys button').forEach(b => { b.onclick = () => { if (ptyMode) return sendPty(b.textContent + '\r'); inputEl.value = b.textContent; inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); inputEl.focus(); }; });
       connectAuto();
+      if (!window.HalcyonLinux?.getWsUrl?.()) { appendAnsi(outEl, `\x1b[1m\x1b[97mHalcyon Shell\x1b[0m\n\x1b[90mType \x1b[0mhelp\x1b[90m for the commands. Tab finishes a word for you.\x1b[0m\n`); }
       setTimeout(() => { if (ptyMode) ptyWrap.focus(); else inputEl.focus(); }, 40);
       return {
         cleanup() {

@@ -2,13 +2,13 @@
 (() => {
   'use strict';
 
-  const DEFAULT_DOCK = ['chat', 'terminal', 'files', 'wavecode', 'browser', 'games', 'music', 'stage', 'ich', 'exe', '|', 'notes', 'settings'];
+  const DEFAULT_DOCK = ['chat', 'terminal', 'files', 'wavecode', 'browser', 'games', 'music', 'stage', 'ich', '|', 'notes', 'settings'];
   // the saved order (drag dock icons to rearrange them); apps added in later versions are appended
   function dockOrder() {
-    const st = window.WavedState.get();
+    const st = window.HalcyonState.get();
     const hidden = new Set(st.dockHidden || []);
     const base = DEFAULT_DOCK.filter(x => !hidden.has(x));
-    (st.dockExtra || []).forEach(x => { if (!base.includes(x) && window.WavedWM.getApp(x)) base.splice(base.indexOf('|'), 0, x); });
+    (st.dockExtra || []).forEach(x => { if (!base.includes(x) && window.HalcyonWM.getApp(x)) base.splice(base.indexOf('|'), 0, x); });
     const saved = st.dockOrder;
     if (!Array.isArray(saved) || !saved.length) return base;
     const known = new Set(base);
@@ -38,7 +38,7 @@
 
   // Modern clock: tall numbers; a digit that changes slides in
   let battPct = null;
-  window.WavedState.on('battery:update', b => { battPct = b; });
+  window.HalcyonState.on('battery:update', b => { battPct = b; });
   const weekOf = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
   const escH = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function renderModern(prefix, now, use24) {
@@ -72,7 +72,7 @@
   }
 
   function updateClocks() {
-    const st = window.WavedState.get();
+    const st = window.HalcyonState.get();
     const now = new Date();
     const t = formatTimeParts(now, st.clock24h);
     const modern = st.clockStyle !== 'ascii';
@@ -80,7 +80,7 @@
     document.documentElement.dataset.clockFace = st.clockStyle || 'modern';
     document.documentElement.dataset.clockColor = st.clockColor || 'auto';
     if (modern) { renderModern('desktop', now, st.clock24h); renderModern('lock', now, st.clock24h); }
-    const asciiArt = modern ? '' : window.WavedASCII.renderClock(t.ascii, st.clockFont);
+    const asciiArt = modern ? '' : window.HalcyonASCII.renderClock(t.ascii, st.clockFont);
 
     const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     setTxt('lock-ascii-clock', asciiArt);
@@ -95,7 +95,7 @@
     const pctEl = document.getElementById('tb-batt-pct');
     const icoEl = document.getElementById('tb-batt-ico');
     const lockBatt = document.getElementById('lock-batt-text');
-    const I = window.WavedIcons;
+    const I = window.HalcyonIcons;
 
     const renderBatt = (pct, charging) => {
       const rounded = Math.round(pct);
@@ -103,7 +103,7 @@
       if (pctEl) pctEl.textContent = label;
       if (icoEl) icoEl.innerHTML = I.batterySvg(rounded, charging);
       if (lockBatt) lockBatt.textContent = charging ? `${label} ⚡` : label;
-      window.WavedState.emit('battery:update', { pct: rounded, charging });
+      window.HalcyonState.emit('battery:update', { pct: rounded, charging });
     };
 
     // no battery API (Firefox, Safari) or no battery: show nothing rather than a made-up 100%
@@ -112,7 +112,7 @@
     if (typeof navigator.getBattery === 'function') {
       navigator.getBattery().then(batt => {
         const sync = () => {
-          if (batt.level === 1 && batt.charging && batt.chargingTime === 0 && batt.dischargingTime === Infinity) { if (tbBatt) tbBatt.hidden = true; if (lockBatt) lockBatt.textContent = ''; window.WavedState.emit('battery:update', null); return; }
+          if (batt.level === 1 && batt.charging && batt.chargingTime === 0 && batt.dischargingTime === Infinity) { if (tbBatt) tbBatt.hidden = true; if (lockBatt) lockBatt.textContent = ''; window.HalcyonState.emit('battery:update', null); return; }
           if (tbBatt) tbBatt.hidden = false;
           renderBatt(batt.level * 100, batt.charging);
         };
@@ -124,7 +124,7 @@
   }
 
   function mountStaticIcons() {
-    const I = window.WavedIcons;
+    const I = window.HalcyonIcons;
     const set = (id, name) => { const el = document.getElementById(id); if (el) el.innerHTML = I.ui(name); };
     set('lock-wifi-ico', 'wifi');
     set('lock-user-ico', 'user');
@@ -144,9 +144,9 @@
     if (!isLocked) return;
     if (window.HalcyonGate?.needed()) return window.HalcyonGate.ask();   // hasn't seen the agreement yet
 
-    const autoCloak = window.WavedState.get('autoCloakMode') || 'off';
-    if ((autoCloak === 'blank' || autoCloak === 'blob') && !window.WavedState.isAlreadyCloaked() && location.hash !== '#cloaked') {
-      const launched = autoCloak === 'blob' ? window.WavedState.openInBlob() : window.WavedState.openInAboutBlank();
+    const autoCloak = window.HalcyonState.get('autoCloakMode') || 'off';
+    if ((autoCloak === 'blank' || autoCloak === 'blob') && !window.HalcyonState.isAlreadyCloaked() && location.hash !== '#cloaked') {
+      const launched = autoCloak === 'blob' ? window.HalcyonState.openInBlob() : window.HalcyonState.openInAboutBlank();
       if (launched) return;
     }
     isLocked = false;
@@ -178,26 +178,26 @@
     launch.type = 'button';
     launch.className = 'dock-item dock-launch';
     launch.setAttribute('aria-label', 'All apps');
-    launch.innerHTML = `<span class="dock-tooltip">All apps</span>${window.WavedIcons.app('launcher')}`;
+    launch.innerHTML = `<span class="dock-tooltip">All apps</span>${window.HalcyonIcons.app('launcher')}`;
     launch.addEventListener('click', e => { e.stopPropagation(); window.HalcyonShell?.toggleLauncher(); });
     dock.appendChild(launch);
 
-    const appendAppBtn = (app, customIconHtml = '') => {
+    const appendAppBtn = app => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'dock-item' + (app.isWebApp ? ' dock-webapp' : '');
+      btn.className = 'dock-item';
       btn.dataset.appId = app.id;
       btn.setAttribute('aria-label', app.name);
-      btn.innerHTML = `<span class="dock-tooltip">${escH(app.name)}</span>${customIconHtml || window.WavedIcons.app(app.id)}<span class="dock-dot"></span>`;
+      btn.innerHTML = `<span class="dock-tooltip">${escH(app.name)}</span>${window.HalcyonIcons.app(app.id)}<span class="dock-dot"></span>`;
       btn.addEventListener('click', () => {
-        const running = window.WavedWM.getWindows().filter(w => w.app.id === app.id);
+        const running = window.HalcyonWM.getWindows().filter(w => w.app.id === app.id);
         if (running.length && !app.multiInstance) {
           const w = running[0];
-          if (w.minimized) window.WavedWM.restore(w.id);
-          else if (window.WavedWM.getActive()?.id === w.id) window.WavedWM.minimize(w.id);
-          else window.WavedWM.focus(w.id);
+          if (w.minimized) window.HalcyonWM.restore(w.id);
+          else if (window.HalcyonWM.getActive()?.id === w.id) window.HalcyonWM.minimize(w.id);
+          else window.HalcyonWM.focus(w.id);
         } else {
-          window.WavedWM.open(app.id);
+          window.HalcyonWM.open(app.id);
         }
       });
       // right-click is handled by Halcyon's own context menu (js/32-ui.js)
@@ -211,50 +211,33 @@
         dock.appendChild(sep);
         return;
       }
-      const app = window.WavedWM.getApp(entry);
+      const app = window.HalcyonWM.getApp(entry);
       if (app) appendAppBtn(app);
-    });
-
-    const pinnedWebApps = (window.WavedWebApps?.getApps?.() || []).filter(a => a.pinned !== false);
-    const sepWa = document.createElement('div');
-    sepWa.className = 'dock-sep';
-    dock.appendChild(sepWa);
-
-    pinnedWebApps.forEach(wa => {
-      const app = window.WavedWM.getApp(wa.id);
-      if (app) appendAppBtn(app, window.WavedWebApps.renderAppIconHtml(wa));
     });
 
     // anything open that isn't pinned still needs a place in the dock, or a minimized window could never be reached again
     const shown = new Set([...dock.querySelectorAll('[data-app-id]')].map(b => b.dataset.appId));
     tempKey = '';
-    [...new Set(window.WavedWM.getWindows().map(w => w.app.id))].forEach(id => {
-      if (shown.has(id) || id === 'webapps') return;
-      const app = window.WavedWM.getApp(id);
-      if (app) { appendAppBtn(app, app.isWebApp ? window.WavedWebApps.renderAppIconHtml(app.webAppMeta) : ''); tempKey += id + ' '; }
+    [...new Set(window.HalcyonWM.getWindows().map(w => w.app.id))].forEach(id => {
+      if (shown.has(id)) return;
+      const app = window.HalcyonWM.getApp(id);
+      if (!app) return;
+      if (!tempKey) { const sep = document.createElement('div'); sep.className = 'dock-sep dock-temp'; dock.appendChild(sep); }
+      appendAppBtn(app); tempKey += id + ' ';
     });
-
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'dock-item dock-add-webapp';
-    addBtn.dataset.appId = 'webapps';
-    addBtn.setAttribute('aria-label', 'Pin Web App');
-    addBtn.innerHTML = `<span class="dock-tooltip">Pin Web App</span>${window.WavedIcons.ui('plus')}<span class="dock-dot"></span>`;
-    addBtn.addEventListener('click', () => window.WavedWM.open('webapps'));
-    dock.appendChild(addBtn);
 
     syncDock();
   }
 
   let tempKey = '';
   function syncDock() {
-    const pinned = new Set([...dockOrder(), ...(window.WavedWebApps?.getApps?.() || []).filter(a => a.pinned !== false).map(a => a.id), 'webapps']);
-    const want = [...new Set(window.WavedWM.getWindows().map(w => w.app.id))].filter(id => !pinned.has(id) && window.WavedWM.getApp(id)).map(id => id + ' ').join('');
+    const pinned = new Set(dockOrder());
+    const want = [...new Set(window.HalcyonWM.getWindows().map(w => w.app.id))].filter(id => !pinned.has(id) && window.HalcyonWM.getApp(id)).map(id => id + ' ').join('');
     if (want !== tempKey) { buildDock(); return; }
     document.querySelectorAll('#dock .dock-item').forEach(btn => {
       const id = btn.dataset.appId;
-      btn.classList.toggle('running', window.WavedWM.isAppRunning(id));
-      btn.classList.toggle('active', window.WavedWM.isAppFocused(id));
+      btn.classList.toggle('running', window.HalcyonWM.isAppRunning(id));
+      btn.classList.toggle('active', window.HalcyonWM.isAppFocused(id));
     });
   }
 
@@ -263,42 +246,42 @@
     document.querySelectorAll('[aria-expanded="true"]').forEach(el => el.setAttribute('aria-expanded', 'false'));
     const ctx = document.getElementById('context-menu');
     if (ctx) ctx.hidden = true;
-    window.WavedControlCenter?.close?.();
+    window.HalcyonControlCenter?.close?.();
     window.HalcyonShell?.closePopovers?.();
   }
 
   function runAction(action) {
     closeAllMenus();
-    const cur = window.WavedWM.getActive();
+    const cur = window.HalcyonWM.getActive();
     switch (action) {
       case 'open-settings':
-      case 'open-settings-theme': window.WavedWM.open('settings', { tab: 'theme' }); break;
-      case 'open-settings-proxy': window.WavedWM.open('settings', { tab: 'proxy' }); break;
-      case 'cycle-wallpaper': window.WavedState.cycleWallpaper(); break;
-      case 'cycle-clock-font': window.WavedState.cycleClockFont(); updateClocks(); break;
+      case 'open-settings-theme': window.HalcyonWM.open('settings', { tab: 'theme' }); break;
+      case 'open-settings-proxy': window.HalcyonWM.open('settings', { tab: 'proxy' }); break;
+      case 'cycle-wallpaper': window.HalcyonState.cycleWallpaper(); break;
+      case 'cycle-clock-font': window.HalcyonState.cycleClockFont(); updateClocks(); break;
       case 'toggle-clock':
-        window.WavedState.set({ showDesktopClock: !window.WavedState.get('showDesktopClock') });
+        window.HalcyonState.set({ showDesktopClock: !window.HalcyonState.get('showDesktopClock') });
         break;
       case 'pick-wallpaper': window.HalcyonVideo?.openPicker(); break;
-      case 'about': window.WavedWM.open('settings', { tab: 'about' }); break;
+      case 'about': window.HalcyonWM.open('settings', { tab: 'about' }); break;
       case 'launcher': window.HalcyonShell?.toggleLauncher(true); break;
-      case 'shortcuts': window.WavedWM.open('settings', { tab: 'keys' }); break;
-      case 'open-settings-desktop': window.WavedWM.open('settings', { tab: 'desktop' }); break;
-      case 'app-hide': if (cur) window.WavedWM.getWindows().filter(w => w.app.id === cur.app.id).forEach(w => window.WavedWM.minimize(w.id)); break;
-      case 'hide-others': if (cur) window.WavedWM.getWindows().filter(w => w.app.id !== cur.app.id).forEach(w => window.WavedWM.minimize(w.id)); break;
-      case 'app-quit': if (cur) window.WavedWM.closeByApp(cur.app.id); break;
-      case 'new-window': window.WavedWM.open(cur ? cur.app.id : 'files'); break;
-      case 'snap-left': if (cur) window.WavedWM.snapTo(cur.id, 'left'); break;
-      case 'snap-right': if (cur) window.WavedWM.snapTo(cur.id, 'right'); break;
-      case 'win-center': if (cur) window.WavedWM.centerWindow(cur.id); break;
+      case 'shortcuts': window.HalcyonWM.open('settings', { tab: 'keys' }); break;
+      case 'open-settings-desktop': window.HalcyonWM.open('settings', { tab: 'desktop' }); break;
+      case 'app-hide': if (cur) window.HalcyonWM.getWindows().filter(w => w.app.id === cur.app.id).forEach(w => window.HalcyonWM.minimize(w.id)); break;
+      case 'hide-others': if (cur) window.HalcyonWM.getWindows().filter(w => w.app.id !== cur.app.id).forEach(w => window.HalcyonWM.minimize(w.id)); break;
+      case 'app-quit': if (cur) window.HalcyonWM.closeByApp(cur.app.id); break;
+      case 'new-window': window.HalcyonWM.open(cur ? cur.app.id : 'files'); break;
+      case 'snap-left': if (cur) window.HalcyonWM.snapTo(cur.id, 'left'); break;
+      case 'snap-right': if (cur) window.HalcyonWM.snapTo(cur.id, 'right'); break;
+      case 'win-center': if (cur) window.HalcyonWM.centerWindow(cur.id); break;
       case 'overview': window.HalcyonShell?.toggleOverview(true); break;
-      case 'tile-windows': window.WavedWM.tileWindows(); break;
-      case 'cascade-windows': window.WavedWM.cascadeWindows(); break;
-      case 'minimize-all': window.WavedWM.minimizeAll(); break;
-      case 'close-all': window.WavedWM.closeAll(); break;
-      case 'win-minimize': if (cur) window.WavedWM.minimize(cur.id); break;
-      case 'win-maximize': if (cur) window.WavedWM.toggleMaximize(cur.id); break;
-      case 'win-close': if (cur) window.WavedWM.close(cur.id); break;
+      case 'tile-windows': window.HalcyonWM.tileWindows(); break;
+      case 'cascade-windows': window.HalcyonWM.cascadeWindows(); break;
+      case 'minimize-all': window.HalcyonWM.minimizeAll(); break;
+      case 'close-all': window.HalcyonWM.closeAll(); break;
+      case 'win-minimize': if (cur) window.HalcyonWM.minimize(cur.id); break;
+      case 'win-maximize': if (cur) window.HalcyonWM.toggleMaximize(cur.id); break;
+      case 'win-close': if (cur) window.HalcyonWM.close(cur.id); break;
       case 'lock': lockScreen(); break;
     }
   }
@@ -327,34 +310,32 @@
   function buildPaletteItems() {
     const items = [];
 
-    window.WavedWM.getApps().forEach(a => {
+    window.HalcyonWM.getApps().forEach(a => {
       items.push({
-        group: a.isWebApp ? 'Web Apps' : 'System Apps',
-        icon: a.isWebApp && window.WavedWebApps
-          ? window.WavedWebApps.renderAppIconHtml(a.webAppMeta)
-          : (a.id === 'webapps' ? window.WavedIcons.app('webapps') : window.WavedIcons.app(a.id)),
+        group: 'Apps',
+        icon: window.HalcyonIcons.app(a.id),
         title: a.name,
-        appId: a.isWebApp ? '' : a.id,
-        keys: `app ${a.isWebApp ? 'webapp ' + (a.webAppMeta?.url || '') : 'system'} ${a.id} ${a.name}`.toLowerCase(),
-        run: () => window.WavedWM.open(a.id)
+        appId: a.id,
+        keys: `app ${a.id} ${a.name}`.toLowerCase(),
+        run: () => window.HalcyonWM.open(a.id)
       });
     });
 
     items.push(
-      { group: 'Actions', icon: window.WavedIcons.ui('sliders'), title: 'Theme, Clock & Background', keys: 'theme glass clock 4max background wallpaper', run: () => window.WavedWM.open('settings', { tab: 'theme' }) },
-      { group: 'Actions', icon: window.WavedIcons.app('stage'), title: 'Stage: Lights, Lyrics & Desktop Player', keys: 'stage edge light aura lyrics covers background', run: () => window.WavedWM.open('stage') },
-      { group: 'Actions', icon: window.WavedIcons.ui('bolt'), title: 'Show or Hide the Desktop Player', keys: 'stage toggle music player desktop', run: () => { const c = window.HalcyonStage.getConfig(); window.HalcyonStage.setConfig({ player: !c.player }); window.WavedState.toast(c.player ? 'Desktop player hidden' : 'Desktop player shown'); } },
-      { group: 'Actions', icon: window.WavedIcons.ui('globe'), title: 'Proxy & Wisp Settings', keys: 'proxy wisp server adblock ua', run: () => window.WavedWM.open('settings', { tab: 'proxy' }) },
-      { group: 'Actions', icon: window.WavedIcons.ui('eyeOff'), title: 'Tab Cloaking & Panic Key', keys: 'cloak blank panic hide', run: () => window.WavedWM.open('settings', { tab: 'cloaking' }) },
-      { group: 'Actions', icon: window.WavedIcons.ui('lock'), title: 'Lock Screen', keys: 'lock guest', run: () => lockScreen() }
+      { group: 'Actions', icon: window.HalcyonIcons.ui('sliders'), title: 'Theme, Clock & Background', keys: 'theme glass clock 4max background wallpaper', run: () => window.HalcyonWM.open('settings', { tab: 'theme' }) },
+      { group: 'Actions', icon: window.HalcyonIcons.app('stage'), title: 'Stage: Lights, Lyrics & Desktop Player', keys: 'stage edge light aura lyrics covers background', run: () => window.HalcyonWM.open('stage') },
+      { group: 'Actions', icon: window.HalcyonIcons.ui('bolt'), title: 'Show or Hide the Desktop Player', keys: 'stage toggle music player desktop', run: () => { const c = window.HalcyonStage.getConfig(); window.HalcyonStage.setConfig({ player: !c.player }); window.HalcyonState.toast(c.player ? 'Desktop player hidden' : 'Desktop player shown'); } },
+      { group: 'Actions', icon: window.HalcyonIcons.ui('globe'), title: 'Proxy & Wisp Settings', keys: 'proxy wisp server adblock ua', run: () => window.HalcyonWM.open('settings', { tab: 'proxy' }) },
+      { group: 'Actions', icon: window.HalcyonIcons.ui('eyeOff'), title: 'Tab Cloaking & Panic Key', keys: 'cloak blank panic hide', run: () => window.HalcyonWM.open('settings', { tab: 'cloaking' }) },
+      { group: 'Actions', icon: window.HalcyonIcons.ui('lock'), title: 'Lock Screen', keys: 'lock guest', run: () => lockScreen() }
     );
-    window.WavedState.WALLPAPERS.forEach(w => {
+    window.HalcyonState.WALLPAPERS.forEach(w => {
       items.push({
         group: 'Backgrounds',
-        icon: window.WavedIcons.ui('image'),
+        icon: window.HalcyonIcons.ui('image'),
         title: w.name,
         keys: `background wallpaper ${w.id} ${w.name}`.toLowerCase(),
-        run: () => { window.WavedState.set({ wallpaper: w.id }); window.WavedState.toast(w.name); }
+        run: () => { window.HalcyonState.set({ wallpaper: w.id }); window.HalcyonState.toast(w.name); }
       });
     });
     return items;
@@ -395,23 +376,22 @@
 
   function init() {
     mountStaticIcons();
-    window.WavedState.applyVisuals();
-    window.WavedWebApps?.init?.();
+    window.HalcyonState.applyVisuals();
     buildDock();
     updateClocks();
     initBattery();
-    window.WavedControlCenter?.init?.();
+    window.HalcyonControlCenter?.init?.();
     setInterval(updateClocks, 1000);
 
     document.getElementById('btn-unlock-guest')?.addEventListener('click', unlockGuest);
     document.getElementById('btn-unlock-avatar')?.addEventListener('click', unlockGuest);
-    document.getElementById('lock-cycle-wp')?.addEventListener('click', () => window.WavedState.cycleWallpaper());
+    document.getElementById('lock-cycle-wp')?.addEventListener('click', () => window.HalcyonState.cycleWallpaper());
 
     const toggleDrop = (btn, panel) => {
       const willOpen = panel.hidden;
       closeAllMenus();
       if (!willOpen) return;
-      const cur = window.WavedWM.getActive();
+      const cur = window.HalcyonWM.getActive();
       panel.querySelectorAll('[data-action]').forEach(b => { if (/^(app-|hide-others|win-|snap-|new-window)/.test(b.dataset.action)) b.disabled = !cur || (b.dataset.action === 'new-window' && !cur.app.multiInstance); if (b.dataset.action === 'app-hide') b.firstElementChild.textContent = 'Hide ' + (cur?.app.name || ''); if (b.dataset.action === 'app-quit') b.firstElementChild.textContent = 'Quit ' + (cur?.app.name || ''); });
       panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
     };
@@ -436,10 +416,10 @@
       });
     });
 
-    document.getElementById('btn-app-back')?.addEventListener('click', () => window.WavedWM.goBack());
+    document.getElementById('btn-app-back')?.addEventListener('click', () => window.HalcyonWM.goBack());
 
     const toggle24 = () => {
-      window.WavedState.set({ clock24h: !window.WavedState.get('clock24h') });
+      window.HalcyonState.set({ clock24h: !window.HalcyonState.get('clock24h') });
       updateClocks();
     };
     document.getElementById('tb-clock-btn')?.addEventListener('click', e => { e.stopPropagation(); const was = window.HalcyonShell?.calendarOpen; closeAllMenus(); if (!was) window.HalcyonShell?.toggleCalendar(); });
@@ -450,7 +430,7 @@
         const c = window.HalcyonStage.getConfig();
         window.HalcyonStage.setConfig({ player: !c.player });
       } else {
-        window.WavedWM.open('music');
+        window.HalcyonWM.open('music');
       }
     });
     const syncIbBtn = () => {
@@ -458,18 +438,18 @@
       if (btn && window.HalcyonStage) btn.classList.toggle('active', !!window.HalcyonStage.getConfig().player);
     };
     document.getElementById('btn-stage-quick')?.addEventListener('click', () => {
-      if (!window.HalcyonStage) return window.WavedWM.open('stage');
+      if (!window.HalcyonStage) return window.HalcyonWM.open('stage');
       const c = window.HalcyonStage.getConfig();
       window.HalcyonStage.setConfig({ player: !c.player });
       syncIbBtn();
     });
-    window.WavedState.on('stage:change', syncIbBtn);
+    window.HalcyonState.on('stage:change', syncIbBtn);
     syncIbBtn();
     document.getElementById('btn-spotlight')?.addEventListener('click', openSpotlight);
 
     document.addEventListener('click', e => {
       const openBtn = e.target.closest('[data-open]');
-      if (openBtn) { closeAllMenus(); window.WavedWM.open(openBtn.dataset.open); return; }
+      if (openBtn) { closeAllMenus(); window.HalcyonWM.open(openBtn.dataset.open); return; }
       const actBtn = e.target.closest('[data-action]');
       if (actBtn) { runAction(actBtn.dataset.action); return; }
       if (!e.target.closest('.menu-wrap') && !e.target.closest('#context-menu')) closeAllMenus();
@@ -511,9 +491,9 @@
 
     window.addEventListener('keydown', e => {
 
-      const pk = window.WavedState.get('panicKey');
+      const pk = window.HalcyonState.get('panicKey');
       if (pk && e.key === pk && !e.target.closest?.('input,textarea,[contenteditable]')) {
-        const redir = window.WavedState.get('panicRedirect') || 'https://www.google.com';
+        const redir = window.HalcyonState.get('panicRedirect') || 'https://www.google.com';
         location.replace(/^https?:\/\//i.test(redir) ? redir : 'https://' + redir);
         return;
       }
@@ -532,7 +512,7 @@
         else openSpotlight();
       } else if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault();
-        window.WavedWM.open('settings');
+        window.HalcyonWM.open('settings');
       } else if (e.ctrlKey && e.key.toLowerCase() === 'l' && !e.target.closest('input,textarea')) {
         e.preventDefault();
         lockScreen();
@@ -542,13 +522,12 @@
       }
     });
 
-    window.WavedState.on('wm:change', syncDock);
-    window.WavedState.on('dock:refresh', buildDock);
-    window.WavedState.on('webapps:change', buildDock);
-    window.WavedState.on('change', updateClocks);
-    window.WavedState.on('os:lock', lockScreen);
+    window.HalcyonState.on('wm:change', syncDock);
+    window.HalcyonState.on('dock:refresh', buildDock);
+    window.HalcyonState.on('change', updateClocks);
+    window.HalcyonState.on('os:lock', lockScreen);
 
-    if (window.__HALCYON_SKIP_LOCK || window.WavedState.isAlreadyCloaked() || location.hash === '#cloaked') {
+    if (window.__HALCYON_SKIP_LOCK || window.HalcyonState.isAlreadyCloaked() || location.hash === '#cloaked') {
       unlockGuest();
     }
   }

@@ -1,5 +1,5 @@
 
-window.WavedControlCenter = (() => {
+window.HalcyonControlCenter = (() => {
   'use strict';
 
   let open = false;
@@ -36,7 +36,7 @@ window.WavedControlCenter = (() => {
   }
 
   function getAudioVol() {
-    const a = window.WavedMusic?.audio;
+    const a = window.HalcyonMusic?.audio;
     if (!a) return 0.85;
     return a.muted ? 0 : (Number.isFinite(a.volume) ? a.volume : 0.85);
   }
@@ -44,7 +44,7 @@ window.WavedControlCenter = (() => {
   function setAudioVol(v) {
     const clamped = Math.max(0, Math.min(1, Number(v) || 0));
     if (clamped > 0.01) lastVolume = clamped;
-    const m = window.WavedMusic;
+    const m = window.HalcyonMusic;
     if (m?.setVolume) m.setVolume(clamped);
     else if (m?.audio) m.audio.volume = clamped;
     if (m?.audio) m.audio.muted = clamped <= 0.001;
@@ -54,7 +54,7 @@ window.WavedControlCenter = (() => {
     const panel = document.getElementById('control-center');
     const trigger = document.getElementById('btn-control-center');
     const dndBadge = document.getElementById('tb-dnd-ico');
-    const st = window.WavedState.get();
+    const st = window.HalcyonState.get();
     if (dndBadge) dndBadge.hidden = !st.dnd;
     if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (!panel) return;
@@ -63,7 +63,7 @@ window.WavedControlCenter = (() => {
     const keep = panel.scrollTop;
     requestAnimationFrame(() => { panel.scrollTop = keep; });
 
-    const I = window.WavedIcons;
+    const I = window.HalcyonIcons;
     const stage = window.HalcyonStage?.getConfig?.() || {};
     const stageOn = !!(stage.player || stage.lights);
     const side = stage.queueSide === 'right' ? 'Right' : 'Left';
@@ -71,16 +71,16 @@ window.WavedControlCenter = (() => {
     const glassLabel = glassMap[st.glass] || 'Clear';
     const vol = Math.round(getAudioVol() * 100);
 
-    const mst = window.WavedMusic?.getState?.() || null;
+    const mst = window.HalcyonMusic?.getState?.() || null;
     const curTrack = mst?.track || null;
 
-    const wispPool = window.__wavedStandalone?.getWispPool?.() || (Array.isArray(window.__WAVED_WISP_URLS) ? window.__WAVED_WISP_URLS : []);
-    const activeWisp = st.wispUrl || window.__wavedStandalone?.getWispUrl?.() || window.__WAVED_WISP_URL || wispPool[0] || '';
-    const latencies = window.__WAVED_WISP_LATENCIES instanceof Map ? window.__WAVED_WISP_LATENCIES : new Map();
+    const wispPool = window.__halcyonStandalone?.getWispPool?.() || (Array.isArray(window.__HALCYON_WISP_URLS) ? window.__HALCYON_WISP_URLS : []);
+    const activeWisp = st.wispUrl || window.__halcyonStandalone?.getWispUrl?.() || window.__HALCYON_WISP_URL || wispPool[0] || '';
+    const latencies = window.__HALCYON_WISP_LATENCIES instanceof Map ? window.__HALCYON_WISP_LATENCIES : new Map();
     const activeMs = latencies.get(activeWisp);
     const activeHost = activeWisp ? activeWisp.replace(/^wss?:\/\//, '').replace(/\/.*$/, '') : 'Auto';
 
-    const notifs = window.WavedState.getNotifications?.() || [];
+    const notifs = window.HalcyonState.getNotifications?.() || [];
 
     panel.innerHTML = `
       <div class="cc-grid">
@@ -210,8 +210,8 @@ window.WavedControlCenter = (() => {
     const trigger = document.getElementById('btn-control-center');
     const ccIco = document.getElementById('tb-cc-ico');
     const dndIco = document.getElementById('tb-dnd-ico');
-    if (ccIco) ccIco.innerHTML = window.WavedIcons.ui('controlCenter');
-    if (dndIco) dndIco.innerHTML = window.WavedIcons.ui('moon');
+    if (ccIco) ccIco.innerHTML = window.HalcyonIcons.ui('controlCenter');
+    if (dndIco) dndIco.innerHTML = window.HalcyonIcons.ui('moon');
 
     trigger?.addEventListener('click', e => {
       e.stopPropagation();
@@ -227,9 +227,9 @@ window.WavedControlCenter = (() => {
       const mediaBtn = e.target.closest('[data-cc-media]');
       if (mediaBtn) {
         const act = mediaBtn.dataset.ccMedia;
-        if (act === 'prev') window.WavedMusic?.prev?.();
-        else if (act === 'next') window.WavedMusic?.next?.();
-        else if (act === 'toggle') window.WavedMusic?.toggle?.();
+        if (act === 'prev') window.HalcyonMusic?.prev?.();
+        else if (act === 'next') window.HalcyonMusic?.next?.();
+        else if (act === 'toggle') window.HalcyonMusic?.toggle?.();
         setTimeout(render, 40);
         return;
       }
@@ -237,9 +237,9 @@ window.WavedControlCenter = (() => {
       const wispOpt = e.target.closest('[data-wisp-url]');
       if (wispOpt) {
         const u = wispOpt.dataset.wispUrl;
-        window.__WAVED_WISP_URL = u;
-        window.WavedState.set({ wispUrl: u });
-        window.WavedState.toast('Switched Wisp server', { title: 'Proxy' });
+        window.__halcyonStandalone?.setWispUrl?.(u);
+        window.HalcyonState.set({ wispUrl: u });
+        window.HalcyonState.toast('Switched relay', { title: 'Browser' });
         render();
         return;
       }
@@ -247,7 +247,7 @@ window.WavedControlCenter = (() => {
       const actBtn = e.target.closest('[data-cc]');
       if (!actBtn) return;
       const act = actBtn.dataset.cc;
-      const st = window.WavedState.get();
+      const st = window.HalcyonState.get();
 
       if (act === 'stage') {
         const c = window.HalcyonStage?.getConfig?.() || {};
@@ -261,36 +261,36 @@ window.WavedControlCenter = (() => {
         render();
       } else if (act === 'dnd') {
         const nextDnd = !st.dnd;
-        window.WavedState.set({ dnd: nextDnd });
-        window.WavedState.toast(nextDnd ? 'Do Not Disturb enabled' : 'Do Not Disturb off', { force: true });
+        window.HalcyonState.set({ dnd: nextDnd });
+        window.HalcyonState.toast(nextDnd ? 'Do Not Disturb enabled' : 'Do Not Disturb off', { force: true });
         render();
       } else if (act === 'glass') {
         const order = ['clear', 'balanced', 'solid'];
         const next = order[(order.indexOf(st.glass || 'clear') + 1) % order.length];
-        window.WavedState.set({ glass: next });
+        window.HalcyonState.set({ glass: next });
         render();
       } else if (act === 'toggle-wisp') {
         showWispList = !showWispList;
         render();
       } else if (act === 'ping-wisp') {
-        const pool = (window.__wavedStandalone?.getWispPool?.() || window.__WAVED_WISP_URLS || []).slice(0, 8);
-        if (!(window.__WAVED_WISP_LATENCIES instanceof Map)) window.__WAVED_WISP_LATENCIES = new Map();
+        const pool = (window.__halcyonStandalone?.getWispPool?.() || window.__HALCYON_WISP_URLS || []).slice(0, 8);
+        if (!(window.__HALCYON_WISP_LATENCIES instanceof Map)) window.__HALCYON_WISP_LATENCIES = new Map();
         actBtn.disabled = true;
         actBtn.textContent = '…';
-        await Promise.all(pool.map(async u => { window.__WAVED_WISP_LATENCIES.set(u, await pingWisp(u)); }));
+        await Promise.all(pool.map(async u => { window.__HALCYON_WISP_LATENCIES.set(u, await pingWisp(u)); }));
         showWispList = true;
         render();
       } else if (act === 'cloak-blank') {
         close();
-        window.WavedState.openInAboutBlank();
+        window.HalcyonState.openInAboutBlank();
       } else if (act === 'cloak-blob') {
         close();
-        window.WavedState.openInBlob();
+        window.HalcyonState.openInBlob();
       } else if (act === 'panic') {
         const redir = st.panicRedirect || 'https://www.google.com';
         location.replace(/^https?:\/\//i.test(redir) ? redir : 'https://' + redir);
       } else if (act === 'clear-notifs') {
-        window.WavedState.clearNotifications();
+        window.HalcyonState.clearNotifications();
         render();
       }
     });
@@ -304,16 +304,16 @@ window.WavedControlCenter = (() => {
       if (e.key === 'Escape' && open) close();
     });
 
-    window.WavedState.on('change', () => { if (!panel?.matches(':has(.cc-slider:active)')) render(); });
-    window.WavedState.on('stage:change', () => { if (open) render(); });
-    window.WavedState.on('notif:change', () => { if (open) render(); });
-    window.WavedState.on('music:change', raw => {
+    window.HalcyonState.on('change', () => { if (!panel?.matches(':has(.cc-slider:active)')) render(); });
+    window.HalcyonState.on('stage:change', () => { if (open) render(); });
+    window.HalcyonState.on('notif:change', () => { if (open) render(); });
+    window.HalcyonState.on('music:change', raw => {
       if (open) render();
-      const ms = raw && raw.track !== undefined ? raw : window.WavedMusic?.getState?.();
+      const ms = raw && raw.track !== undefined ? raw : window.HalcyonMusic?.getState?.();
       const cur = ms?.track;
       if (cur && ms?.playing && cur.id && cur.id !== lastNotifiedTrackId) {
         lastNotifiedTrackId = cur.id;
-        window.WavedState.toast(`${cur.title} — ${cur.artist}`, { title: 'Now Playing', duration: 2800 });
+        window.HalcyonState.toast(`${cur.title} — ${cur.artist}`, { title: 'Now Playing', duration: 2800 });
       }
     });
 

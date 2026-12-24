@@ -7,10 +7,10 @@
 
   async function getBrowserHtml() {
     if (cachedBrowserHtml) return cachedBrowserHtml;
-    if (!window.__WAVED_BROWSER_GZ_B64) return '';
+    if (!window.__HALCYON_BROWSER_GZ_B64) return '';
     if (!decompressPromise) {
       decompressPromise = (async () => {
-        const bin = atob(window.__WAVED_BROWSER_GZ_B64);
+        const bin = atob(window.__HALCYON_BROWSER_GZ_B64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const ds = new DecompressionStream('gzip');
@@ -23,9 +23,9 @@
     return decompressPromise;
   }
 
-  window.WavedBrowserHtml = { get: getBrowserHtml };
+  window.HalcyonBrowserHtml = { get: getBrowserHtml };
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'browser',
     name: 'Browser',
     short: 'Browser',
@@ -46,8 +46,8 @@
       let pendingGame = opts?.game || null;
       let frameReady = false;
 
-      if (window.__wavedStandalone?.warmup) {
-        try { window.__wavedStandalone.warmup(); } catch { }
+      if (window.__halcyonStandalone?.warmup) {
+        try { const u = window.HalcyonState?.get('wispUrl'); if (u) window.__halcyonStandalone.setWispUrl(u); window.__halcyonStandalone.warmup(); window.__halcyonStandalone.wake(); } catch { }
       }
 
       const sendToBrowser = (msg) => {
@@ -55,7 +55,7 @@
       };
 
       const pushExpFlags = () => {
-        const flags = window.WavedState?.get?.('expFlags');
+        const flags = window.HalcyonState?.get?.('expFlags');
         if (flags && typeof flags === 'object') {
           sendToBrowser({ type: 'halcyon:exp-flags', flags });
         }
@@ -76,11 +76,11 @@
         }
       });
 
-      const unsubState = window.WavedState.on('change', () => {
+      const unsubState = window.HalcyonState.on('change', () => {
         if (frameReady) pushExpFlags();
       });
 
-      if (window.__WAVED_BROWSER_GZ_B64) {
+      if (window.__HALCYON_BROWSER_GZ_B64) {
         getBrowserHtml().then(html => {
           if (html && frame.isConnected) frame.srcdoc = html;
         }).catch(() => {

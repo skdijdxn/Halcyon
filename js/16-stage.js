@@ -4,7 +4,7 @@ window.HalcyonStage = (() => {
   'use strict';
   const PLAYERS = [['deck', 'Deck', 'Row of covers and a bar'], ['fan', 'Fan', 'Covers spread like cards'], ['disc', 'Disc', 'A record with a ring around it'], ['dial', 'Dial', 'A big knob you can click'], ['console', 'Console', 'Cover, buttons and what\u2019s next'], ['marquee', 'Marquee', 'A large title'], ['wide', 'Wide', 'One long card'], ['tile', 'Tile', 'Only the cover'], ['duet', 'Duet', 'Cover with the lyrics beside it'], ['pocket', 'Pocket', 'Small, with a clock']].map(([id, name, sub]) => ({ id, name, sub }));
   const DEFAULTS = { lights: true, look: 'comet', motion: 'music', place: 'all', thickness: .22, glow: .72, sparks: .45, artColors: true, c1: '#a78bfa', c2: '#38bdf8', sensitivity: .55, reaction: .65, smooth: .5, player: true, design: 'deck', mini: false, aura: true, lyrics: true, lyricStyle: 'lens', lyricOffset: 0, breaks: true, background: true, video: true, dim: .42, eco: true, queue: true, queueSide: 'left' };
-  const $ = id => document.getElementById(id), root = document.documentElement, M = () => window.WavedMusic, S = () => window.WavedState, I = n => window.WavedIcons.ui(n);
+  const $ = id => document.getElementById(id), root = document.documentElement, M = () => window.HalcyonMusic, S = () => window.HalcyonState, I = n => window.HalcyonIcons.ui(n);
   const el = (t, k, x) => { const n = document.createElement(t); if (k) n.className = k; if (x != null) n.textContent = x; return n; }, time = s => M().fmtTime(s);
   const cfg = () => ({ ...DEFAULTS, ...(S()?.get('stage') || {}) });
   function set(p) { const n = { ...cfg(), ...p }; S().set({ stage: n }); refresh(); S().emit('stage:change', n); }
@@ -26,7 +26,7 @@ window.HalcyonStage = (() => {
 
   /* ---------- background: the song's video, or its cover ---------- */
   const relayed = new Map(), pics = new Map();
-  function relay(url, type) { if (!/^https?:/i.test(url) || !window.WavedNet?.hasWisp?.()) return Promise.resolve(''); if (relayed.has(url)) return relayed.get(url); const p = window.WavedNet.wisp(url, { lane: 'bulk', timeoutMs: 25000 }).then(r => { const m = window.WavedNet.mimeOf(r.headers, type); return r.bytes?.length > 500 && !/^text/.test(m) ? URL.createObjectURL(new Blob([r.bytes], { type: m })) : ''; }).catch(() => ''); relayed.set(url, p); if (relayed.size > 24) { const [k, old] = relayed.entries().next().value; relayed.delete(k); old.then(u => u && URL.revokeObjectURL(u)); } return p; }
+  function relay(url, type) { if (!/^https?:/i.test(url) || !window.HalcyonNet?.hasWisp?.()) return Promise.resolve(''); if (relayed.has(url)) return relayed.get(url); const p = window.HalcyonNet.wisp(url, { lane: 'bulk', timeoutMs: 25000 }).then(r => { const m = window.HalcyonNet.mimeOf(r.headers, type); return r.bytes?.length > 500 && !/^text/.test(m) ? URL.createObjectURL(new Blob([r.bytes], { type: m })) : ''; }).catch(() => ''); relayed.set(url, p); if (relayed.size > 24) { const [k, old] = relayed.entries().next().value; relayed.delete(k); old.then(u => u && URL.revokeObjectURL(u)); } return p; }
   function picture(url) { if (pics.has(url)) return pics.get(url); const ok = x => new Promise(r => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => r(x); i.onerror = () => r(''); i.src = x; }), p = ok(url).then(async x => x || ok(await relay(url, 'image/jpeg') || 'data:,')); pics.set(url, p); if (pics.size > 40) pics.delete(pics.keys().next().value); return p; }
   let want = '', have = '', clip = '', film = null;
   function dropFilm() { clip = ''; const v = film; film = null; $('stage-bg').classList.remove('filmed'); if (v) { v.classList.remove('on'); setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 900); } }
@@ -41,11 +41,11 @@ window.HalcyonStage = (() => {
   }
   // a whole music video that is as long as the song stays in time with it
   function follow(now) { if (!film || clipIs?.kind !== 'full' || (!now && performance.now() - checked < 2000)) return; checked = performance.now(); const st = M().getState(), d = film.duration; if (!st.duration || !d || Math.abs(d - st.duration) > 6) return; const t = Math.min(st.currentTime, d - .3); if (Math.abs(film.currentTime - t) > .8) film.currentTime = Math.max(0, t); }
-  const covered = () => document.hidden || (window.WavedWM?.getWindows?.() || []).some(w => w.maximized && !w.minimized);
+  const covered = () => document.hidden || (window.HalcyonWM?.getWindows?.() || []).some(w => w.maximized && !w.minimized);
   function background(st) {
     const c = cfg(), box = $('stage-bg'), pic = box.querySelector('.sb-pic'), on = mood(st), url = c.background && st?.track ? st.track.artBig || st.track.art || '' : '', video = c.background && c.video && st?.track && st.clips?.length ? st.clips[st.clipIdx || 0] : null;
     if (url !== want) { want = url; have = ''; if (url) picture(url).then(u => { if (want === url && u) { have = u; background(M().getState()); } }); }
-    const show = on && c.background && !!(have || video); box.classList.toggle('on', show); window.WavedWallpaper?.setPaused?.(show && !covered());
+    const show = on && c.background && !!(have || video); box.classList.toggle('on', show); window.HalcyonWallpaper?.setPaused?.(show && !covered());
     if (!show) { film?.pause(); if (!st?.track || !video) dropFilm(); return; }
     if (pic.dataset.u !== have) { const old = pic.cloneNode(false), had = pic.dataset.u; pic.dataset.u = have; pic.style.backgroundImage = have ? `url("${have.replace(/["\\\n]/g, '')}")` : ''; if (had) { old.dataset.naDyn = ''; pic.after(old); old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).onfinish = () => old.remove(); } }
     if (!video) dropFilm(); else if (covered()) film?.pause(); else playFilm(video);
@@ -87,16 +87,16 @@ window.HalcyonStage = (() => {
   function wire(host) {
     host.onclick = e => {
       const n = e.target.closest('[data-a]'); if (!n) return; e.stopPropagation(); const m = M(), c = cfg(), r = n.getBoundingClientRect();
-      ({ prev: () => m.prev(), next: () => m.next(), toggle: () => m.toggle(), music: () => window.WavedWM.open('music'), lyrics: () => set({ lyrics: !c.lyrics }), queue: () => set({ queue: !c.queue }), mini: () => set({ mini: !c.mini }), more: () => more(r), seek: () => m.seek((e.clientX - r.left) / r.width * m.getState().duration), turn: () => { const a = Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) / Math.PI / 2; m.seek((a + 1) % 1 * m.getState().duration); } })[n.dataset.a]?.();
+      ({ prev: () => m.prev(), next: () => m.next(), toggle: () => m.toggle(), music: () => window.HalcyonWM.open('music'), lyrics: () => set({ lyrics: !c.lyrics }), queue: () => set({ queue: !c.queue }), mini: () => set({ mini: !c.mini }), more: () => more(r), seek: () => m.seek((e.clientX - r.left) / r.width * m.getState().duration), turn: () => { const a = Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) / Math.PI / 2; m.seek((a + 1) % 1 * m.getState().duration); } })[n.dataset.a]?.();
     };
     const f = host.querySelector('.sp-find'), i = f.firstChild; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') f.hidden = true; }; f.onsubmit = async e => { e.preventDefault(); const q = i.value.trim(); if (!q) return; f.hidden = true; S().toast(`Searching \u201c${q}\u201d\u2026`); const r = await M().search(q); if (r.tracks.length) M().play(r.tracks, 0); else S().toast('Nothing found'); };
   }
   function more(r) {
     const c = cfg(), st = M().getState(), clips = st.clips || [];
-    window.WavedMenu.open([
+    window.HalcyonMenu.open([
       { label: 'Search for a song', icon: I('search'), action: () => { const f = document.querySelector('.sp-find'); f.hidden = false; f.firstChild.focus(); } }, { label: 'Shuffle', checked: st.shuffle, action: () => M().toggleShuffle() }, { label: { off: 'Repeat: off', all: 'Repeat: all', one: 'Repeat: this song' }[st.repeat], checked: st.repeat !== 'off', action: () => M().toggleLoop() }, 'sep',
       { label: 'Song background', checked: c.background, action: () => set({ background: !c.background }) }, clips.length > 1 && { label: 'Next video', icon: I('video'), action: () => M().setClipIndex((st.clipIdx || 0) + 1) }, { label: 'Edge lights', checked: c.lights, action: () => set({ lights: !c.lights }) }, { label: 'Player design', icon: I('livePhoto'), submenu: PLAYERS.map(p => ({ label: p.name, checked: c.design === p.id && !c.mini, action: () => set({ design: p.id, mini: false }) })) }, { label: 'Small player', checked: c.mini, action: () => set({ mini: !c.mini }) }, 'sep',
-      { label: 'Stage settings', icon: I('sliders'), action: () => window.WavedWM.open('stage', { tab: 'player' }) }, { label: 'Hide the player', icon: I('close'), action: () => { set({ player: false }); S().toast('Turn it back on in Music, under Desktop player.'); } }
+      { label: 'Stage settings', icon: I('sliders'), action: () => window.HalcyonWM.open('stage', { tab: 'player' }) }, { label: 'Hide the player', icon: I('close'), action: () => { set({ player: false }); S().toast('Turn it back on in Music, under Desktop player.'); } }
     ].filter(Boolean), r.left, r.top, { anchor: r });
   }
 

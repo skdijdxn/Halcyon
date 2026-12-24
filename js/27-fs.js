@@ -2,9 +2,9 @@
 (() => {
   'use strict';
 
-  const FS_KEY = 'wavedos.fs.v1';
-  const IDE_KEY = 'wavedos.halcyonide.v1';
-  const NOTES_KEY = 'wavedos.notes.v1';
+  const FS_KEY = 'hal.fs.v1';
+  const IDE_KEY = 'hal.halcyonide.v1';
+  const NOTES_KEY = 'hal.notes.v1';
 
   const DEFAULT_FS = {
     '/Home': { type: 'dir', mtime: Date.now() },
@@ -31,7 +31,7 @@
 
   function saveStore(fs) {
     try { localStorage.setItem(FS_KEY, JSON.stringify(fs)); return true; }
-    catch { window.WavedState?.toast('There isn\u2019t enough room in this browser to save that. Files here can only hold about 5 MB in total.', { title: 'Files', duration: 6000, force: true }); return false; }
+    catch { window.HalcyonState?.toast('There isn\u2019t enough room in this browser to save that. Files here can only hold about 5 MB in total.', { title: 'Files', duration: 6000, force: true }); return false; }
   }
 
   function normPath(p) {
@@ -115,10 +115,10 @@
   }
   function writeNotes(arr) {
     try { localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); } catch { }
-    window.WavedState?.emit('notes:reload');
+    window.HalcyonState?.emit('notes:reload');
   }
 
-  window.WavedFS = {
+  window.HalcyonFS = {
     load: loadStore,
     save: saveStore,
     norm: normPath,
@@ -128,24 +128,26 @@
       const np = normPath(path);
       fs[np] = { type: 'file', content: String(content ?? ''), mime: mime || guessMime(np), mtime: Date.now() };
       saveStore(fs);
-      window.WavedState?.emit('fs:change');
+      window.HalcyonState?.emit('fs:change');
     }
   };
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'files',
     name: 'Files',
     short: 'Files',
     title: 'Files',
-    width: 980,
-    height: 620,
+    width: 1040,
+    height: 660,
     mount(container, win, opts = {}) {
-      const I = window.WavedIcons;
+      const I = window.HalcyonIcons;
       let fs = loadStore();
       let curDir = normPath(opts.path || '/Home');
       let history = [curDir];
       let histPos = 0;
-      let viewMode = 'grid';
+      let viewMode = 'grid', sortBy = 'name';
+      try { const v = JSON.parse(localStorage.getItem('hal.files.view') || '{}'); viewMode = v.view === 'list' ? 'list' : 'grid'; sortBy = ['name', 'date', 'type', 'size'].includes(v.sort) ? v.sort : 'name'; } catch { }
+      const keepView = () => { try { localStorage.setItem('hal.files.view', JSON.stringify({ view: viewMode, sort: sortBy })); } catch { } };
       let selectedKey = '';
       let searchQ = '';
       let linuxEntries = [];
@@ -154,19 +156,14 @@
       let linuxError = '';
       let linuxFileCache = new Map();
 
+      const linuxOn = () => !!window.HalcyonLinux?.getWsUrl?.();
+      const NAMES = { '/Home': 'Home', '/Code': 'IDE projects', '/Notes': 'Notes', '/Music': 'Music queue', '/Linux': 'Linux', '/Trash': 'Trash' };
+      const KIND = { '/Home': 'home', '/Home/Desktop': 'desktop', '/Home/Documents': 'documents', '/Home/Downloads': 'downloads', '/Home/Media': 'media', '/Code': 'code', '/Notes': 'notes', '/Music': 'music', '/Linux': 'linux' };
+      const TINT = { '/Code': '#62c6d6', '/Notes': '#f0c25a', '/Music': '#ff8abf', '/Linux': '#8fe08f' };
       const PLACES = [
-        { path: '/Home', label: 'Home', icon: 'home' },
-        { path: '/Home/Desktop', label: 'Desktop', icon: 'folder' },
-        { path: '/Home/Documents', label: 'Documents', icon: 'file' },
-        { path: '/Home/Downloads', label: 'Downloads', icon: 'download' },
-        { path: '/Home/Media', label: 'Media', icon: 'image' },
-        { sep: true },
-        { path: '/Linux', label: 'Linux Container', icon: 'terminal' },
-        { path: '/Code', label: 'Halcyon IDE', icon: 'code' },
-        { path: '/Notes', label: 'Notes', icon: 'file' },
-        { path: '/Music', label: 'Music Queue', icon: 'music' },
-        { sep: true },
-        { path: '/Trash', label: 'Trash', icon: 'trash' }
+        ['', ['/Home', '/Home/Desktop', '/Home/Documents', '/Home/Downloads', '/Home/Media']],
+        ['From your apps', ['/Code', '/Notes', '/Music', '/Linux']],
+        ['', ['/Trash']]
       ];
 
       function isLinuxDir(d) { return d === '/Linux' || d.startsWith('/Linux/'); }
@@ -180,12 +177,12 @@
       }
 
       async function loadLinuxDir(vDir) {
-        if (!window.WavedLinux) { linuxError = 'Linux bridge unavailable'; linuxEntries = []; render(); return; }
+        if (!window.HalcyonLinux) { linuxError = 'Linux bridge unavailable'; linuxEntries = []; render(); return; }
         linuxLoading = true;
         linuxError = '';
         render();
         try {
-          const res = await window.WavedLinux.listDir(toRemotePath(vDir));
+          const res = await window.HalcyonLinux.listDir(toRemotePath(vDir));
           linuxRemotePath = res.path || '/';
           linuxEntries = (res.entries || []).map(e => ({
             key: fromRemotePath(e.path),
@@ -211,57 +208,27 @@
         }
       }
 
-      container.innerHTML = `
-        <div class="app-split fe-app">
-          <aside class="app-sidebar fe-sidebar">
-            <div class="fe-places"></div>
-            <div class="fe-storage-box">
-              <div class="fe-st-row"><span>Storage</span><span class="mono fe-st-pct">0 KB</span></div>
-              <div class="fe-st-bar"><div class="fe-st-fill"></div></div>
-            </div>
-          </aside>
+      container.innerHTML = `<div class="fx">
+        <aside class="fx-side"><nav></nav><div class="fx-room"><div><span>Storage</span><b></b></div><i><u></u></i></div></aside>
+        <section class="fx-main">
+          <div class="fx-bar">
+            <button type="button" class="ib fx-back" title="Back" aria-label="Back">${I.ui('back')}</button><button type="button" class="ib fx-fwd" title="Forward" aria-label="Forward">${I.ui('fwd')}</button>
+            <div class="fx-path"></div>
+            <label class="fx-find">${I.ui('search')}<input type="search" placeholder="Search this folder" autocomplete="off" spellcheck="false" aria-label="Search this folder"></label>
+            <button type="button" class="ib fx-sort" title="Sort" aria-label="Sort">${I.ui('sort')}</button>
+            <div class="fx-view" role="group" aria-label="View"><button type="button" data-v="grid" title="Icons" aria-label="Icons">${I.ui('grid')}</button><button type="button" data-v="list" title="List" aria-label="List">${I.ui('list')}</button></div>
+            <button type="button" class="wos-btn wos-btn-primary fx-new">${I.ui('plus')}<span>New</span></button>
+            <input type="file" multiple hidden>
+          </div>
+          <div class="fx-body"><div class="fx-pane" tabindex="-1"></div><aside class="fe-inspector" hidden></aside></div>
+          <footer class="fx-foot"></footer>
+          <div class="fx-drop">Drop to add to this folder</div>
+        </section>
+      </div>`;
 
-          <section class="app-main fe-main">
-            <div class="app-toolbar fe-toolbar">
-              <button type="button" class="wos-btn fe-back" style="width:28px;height:28px;padding:0;" title="Back">${I.ui('back')}</button>
-              <button type="button" class="wos-btn fe-fwd" style="width:28px;height:28px;padding:0;" title="Forward">${I.ui('fwd')}</button>
-              <div class="fe-crumbs"></div>
-              <input type="text" class="wos-input fe-search" style="width:170px;height:28px;" placeholder="Filter…" autocomplete="off" spellcheck="false" />
-              <div class="set-seg fe-view-seg">
-                <button type="button" data-v="grid" class="active" title="Grid View">${I.ui('grid')}</button>
-                <button type="button" data-v="list" title="List View">${I.ui('list')}</button>
-              </div>
-              <button type="button" class="wos-btn fe-new-file" style="height:28px;" title="New File">${I.ui('plus')}<span>File</span></button>
-              <button type="button" class="wos-btn fe-new-dir" style="height:28px;" title="New Folder">${I.ui('folderPlus')}</button>
-              <button type="button" class="wos-btn fe-upload" style="height:28px;" title="Upload from device">${I.ui('upload')}</button>
-              <input type="file" class="fe-file-in" multiple hidden />
-            </div>
 
-            <div class="fe-body">
-              <div class="fe-pane-files"></div>
-              <aside class="fe-inspector" hidden></aside>
-            </div>
-
-            <div class="app-statusbar fe-status">
-              <span class="fe-stat-count">0 items</span>
-              <span class="fe-stat-path mono"></span>
-            </div>
-          </section>
-        </div>
-      `;
-
-      const placesEl = container.querySelector('.fe-places');
-      const stPctEl = container.querySelector('.fe-st-pct');
-      const stFillEl = container.querySelector('.fe-st-fill');
-      const backBtn = container.querySelector('.fe-back');
-      const fwdBtn = container.querySelector('.fe-fwd');
-      const crumbsEl = container.querySelector('.fe-crumbs');
-      const searchIn = container.querySelector('.fe-search');
-      const filesPane = container.querySelector('.fe-pane-files');
-      const inspEl = container.querySelector('.fe-inspector');
-      const statCountEl = container.querySelector('.fe-stat-count');
-      const statPathEl = container.querySelector('.fe-stat-path');
-      const fileIn = container.querySelector('.fe-file-in');
+      const $ = q => container.querySelector(q);
+      const placesEl = $('.fx-side nav'), backBtn = $('.fx-back'), fwdBtn = $('.fx-fwd'), crumbsEl = $('.fx-path'), searchIn = $('.fx-find input'), filesPane = $('.fx-pane'), inspEl = $('.fe-inspector'), fileIn = $('input[type=file]'), footEl = $('.fx-foot'), rootEl = $('.fx');
 
       function listEntries(dir) {
         fs = loadStore();
@@ -302,7 +269,7 @@
             });
           });
         } else if (dir === '/Music') {
-          const st = window.WavedMusic?.getState?.();
+          const st = window.HalcyonMusic?.getState?.();
           (st?.queue || []).forEach((tr, i) => {
             items.push({
               key: '/Music/' + i + ':' + (tr.id || tr.title),
@@ -321,9 +288,9 @@
           const prefix = dir === '/' ? '/' : dir + '/';
           if (dir === '/Home') {
             items.push(
-              { key: '/Code', name: 'Code (Halcyon IDE)', type: 'dir', virtual: true, mtime: Date.now() },
-              { key: '/Notes', name: 'Notes', type: 'dir', virtual: true, mtime: Date.now() },
-              { key: '/Music', name: 'Music Queue', type: 'dir', virtual: true, mtime: Date.now() }
+              { key: '/Code', name: NAMES['/Code'], type: 'dir', virtual: true, mtime: 0 },
+              { key: '/Notes', name: 'Notes', type: 'dir', virtual: true, mtime: 0 },
+              { key: '/Music', name: NAMES['/Music'], type: 'dir', virtual: true, mtime: 0 }
             );
           }
           Object.entries(fs).forEach(([k, v]) => {
@@ -351,20 +318,15 @@
         const filtered = q ? items.filter(it => it.name.toLowerCase().includes(q)) : items;
         filtered.sort((a, b) => {
           if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
-          return a.name.localeCompare(b.name);
+          const by = { date: (b.mtime || 0) - (a.mtime || 0), size: (b.size || 0) - (a.size || 0), type: extOf(a.name).localeCompare(extOf(b.name)) }[sortBy] || 0;
+          return by || a.name.localeCompare(b.name, undefined, { numeric: true });
         });
         return filtered;
       }
 
-      function iconFor(item) {
-        if (item.type === 'dir') return I.ui('folder');
-        const m = String(item.mime || '');
-        if (m.startsWith('image/')) return I.ui('image');
-        if (m.startsWith('audio/')) return I.ui('music');
-        if (m.startsWith('video/')) return I.ui('video');
-        if (isCodeLike(item.name)) return I.ui('code');
-        return I.ui('file');
-      }
+      const folderIcon = k => k === '/Trash' ? I.trash() : I.folder(KIND[k] || '', TINT[k] || '');
+      const iconFor = item => item.type === 'dir' ? folderIcon(item.key) : I.file(item.name);
+      const trashName = item => curDir === '/Trash' ? item.name.replace(/^[a-z0-9]{6,10}_/, '') : item.name;
 
       function navigate(nextDir, push = true) {
         curDir = normPath(nextDir);
@@ -389,51 +351,29 @@
             used += (k.length + (localStorage.getItem(k) || '').length) * 2;
           }
         } catch { }
-        const max = 5 * 1024 * 1024;
-        const pct = Math.min(100, Math.round((used / max) * 100));
-        stPctEl.textContent = fmtBytes(used);
-        stFillEl.style.width = `${Math.max(4, pct)}%`;
+        const max = 10 * 1024 * 1024, pct = Math.min(100, used / max * 100);   // counted as two bytes a letter, so this is the usual 5 MB
+        $('.fx-room b').textContent = `${fmtBytes(used / 2)} of 5 MB`;
+        $('.fx-room u').style.transform = `scaleX(${Math.max(.02, pct / 100)})`; $('.fx-room').classList.toggle('full', pct > 88);
       }
 
       function renderPlaces() {
-        placesEl.innerHTML = '';
-        PLACES.forEach(p => {
-          if (p.sep) {
-            const sep = document.createElement('div');
-            sep.className = 'menu-sep';
-            placesEl.appendChild(sep);
-            return;
+        placesEl.replaceChildren(...PLACES.flatMap(([title, list]) => {
+          const out = []; if (title) { const h = document.createElement('h4'); h.textContent = title; out.push(h); } else if (list[0] === '/Trash') out.push(document.createElement('hr'));
+          for (const k of list) {
+            if (k === '/Linux' && !linuxOn()) continue;
+            const b = document.createElement('button'), on = k === '/Linux' ? isLinuxDir(curDir) : k === curDir; b.type = 'button'; b.className = on ? 'on' : ''; if (on) b.setAttribute('aria-current', 'page');
+            b.innerHTML = folderIcon(k) + '<span></span>'; b.lastChild.textContent = NAMES[k] || baseName(k); b.onclick = () => navigate(k); out.push(b);
           }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const isAct = p.path === '/Linux' ? isLinuxDir(curDir) : curDir === p.path;
-          btn.className = 'set-tab' + (isAct ? ' active' : '');
-          btn.innerHTML = `${I.ui(p.icon)}<span>${esc(p.label)}</span>`;
-          btn.addEventListener('click', () => navigate(p.path));
-          placesEl.appendChild(btn);
-        });
+          return out;
+        }));
       }
 
       function renderCrumbs() {
-        crumbsEl.innerHTML = '';
-        const parts = curDir.split('/').filter(Boolean);
-        let acc = '';
-        parts.forEach((seg, idx) => {
-          acc += '/' + seg;
-          const target = acc;
-          if (idx > 0) {
-            const s = document.createElement('span');
-            s.className = 'fe-crumb-sep';
-            s.textContent = '/';
-            crumbsEl.appendChild(s);
-          }
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'fe-crumb' + (idx === parts.length - 1 ? ' active' : '');
-          b.textContent = seg;
-          b.addEventListener('click', () => navigate(target));
-          crumbsEl.appendChild(b);
-        });
+        const parts = curDir.split('/').filter(Boolean); let acc = '';
+        crumbsEl.replaceChildren(...parts.flatMap((seg, i) => {
+          acc += '/' + seg; const to = acc, b = document.createElement('button'); b.type = 'button'; b.textContent = NAMES[to] || seg; b.onclick = () => navigate(to); if (i === parts.length - 1) b.className = 'on';
+          if (!i) return [b]; const s = document.createElement('span'); s.innerHTML = I.ui('chevron'); return [s, b];
+        }));
         backBtn.disabled = histPos <= 0;
         fwdBtn.disabled = histPos >= history.length - 1;
       }
@@ -442,7 +382,7 @@
         let content = item.content;
         if (item.source === 'linux' && content === null) {
           try {
-            const res = await window.WavedLinux.readFile(item.remotePath);
+            const res = await window.HalcyonLinux.readFile(item.remotePath);
             if (res.isBinary) {
               const bin = atob(res.content || '');
               const bytes = new Uint8Array(bin.length);
@@ -458,7 +398,7 @@
             linuxFileCache.set(item.remotePath, content);
             item.content = content;
           } catch (err) {
-            window.WavedState.toast(err?.message || 'Download failed');
+            window.HalcyonState.toast(err?.message || 'Download failed');
             return;
           }
         }
@@ -477,7 +417,7 @@
         if (item.type === 'dir') { navigate(item.key); return; }
         if (item.source === 'linux') {
           try {
-            const res = await window.WavedLinux.readFile(item.remotePath);
+            const res = await window.HalcyonLinux.readFile(item.remotePath);
             if (!res.isBinary) {
               linuxFileCache.set(item.remotePath, res.content);
               item.content = res.content;
@@ -485,41 +425,41 @@
                 const ide = readIdeFiles();
                 ide[item.name] = res.content;
                 writeIdeFiles(ide);
-                window.WavedWM.open('wavecode', { file: item.name });
-                window.WavedState.toast(`Opened ${item.name} in Halcyon IDE`);
+                window.HalcyonWM.open('wavecode', { file: item.name });
+                window.HalcyonState.toast(`Opened ${item.name} in Halcyon IDE`);
                 return;
               }
             }
           } catch (err) {
-            window.WavedState.toast(err?.message || 'Could not read Linux file');
+            window.HalcyonState.toast(err?.message || 'Could not read Linux file');
           }
           selectedKey = item.key;
           renderInspector(item);
           return;
         }
         if (item.source === 'ide') {
-          window.WavedWM.open('wavecode', { file: item.name });
+          window.HalcyonWM.open('wavecode', { file: item.name });
           return;
         }
         if (item.source === 'notes') {
-          window.WavedWM.open('notes');
+          window.HalcyonWM.open('notes', { id: item.noteId });
           return;
         }
         if (item.source === 'music') {
-          window.WavedMusic?.playIndex?.(item.trackIdx);
-          window.WavedWM.open('music');
+          window.HalcyonMusic?.playIndex?.(item.trackIdx);
+          window.HalcyonWM.open('music');
           return;
         }
         if (item.mime.startsWith('audio/') && item.dataUrl) {
-          window.WavedMusic?.play([{ id: 'fs-' + Date.now(), title: item.name.replace(/\.[^.]+$/, ''), artist: 'Local File', duration: 0, art: '', localUrl: item.dataUrl }], 0);
-          window.WavedState.toast(`Playing ${item.name}`);
+          window.HalcyonMusic?.play([{ id: 'fs-' + Date.now(), title: item.name.replace(/\.[^.]+$/, ''), artist: 'Local File', duration: 0, art: '', localUrl: item.dataUrl }], 0);
+          window.HalcyonState.toast(`Playing ${item.name}`);
           return;
         }
         if (isCodeLike(item.name)) {
           const ide = readIdeFiles();
           ide[item.name] = item.content || '';
           writeIdeFiles(ide);
-          window.WavedWM.open('wavecode', { file: item.name });
+          window.HalcyonWM.open('wavecode', { file: item.name });
           return;
         }
         selectedKey = item.key;
@@ -531,29 +471,29 @@
         if (item.source === 'music') {
           const tr = item.track || {};
           const up = !!tr.localId;
-          const ok = await window.WavedDialog.confirm({
+          const ok = await window.HalcyonDialog.confirm({
             title: up ? 'Remove Upload' : 'Remove from Queue',
             message: up ? `Remove "${tr.title}" from your uploaded songs? It's also taken out of your playlists.` : `Take "${tr.title}" out of the music queue?`,
             okText: 'Remove', danger: true
           });
           if (!ok) return;
-          if (up) await window.WavedMusic?.deleteUpload?.(tr.localId);
-          else window.WavedMusic?.removeAt?.(item.trackIdx);
-          window.WavedState.toast(`Removed ${tr.title || 'song'}`);
+          if (up) await window.HalcyonMusic?.deleteUpload?.(tr.localId);
+          else window.HalcyonMusic?.removeAt?.(item.trackIdx);
+          window.HalcyonState.toast(`Removed ${tr.title || 'song'}`);
           selectedKey = '';
           render();
           return;
         }
         if (item.source === 'linux') {
-          if (!(await window.WavedDialog.confirm({ title: 'Delete File', message: `Delete ${item.remotePath} from the Linux container?`, okText: 'Delete', danger: true }))) return;
+          if (!(await window.HalcyonDialog.confirm({ title: 'Delete File', message: `Delete ${item.remotePath} from the Linux container?`, okText: 'Delete', danger: true }))) return;
           try {
-            await window.WavedLinux.deletePath(item.remotePath);
+            await window.HalcyonLinux.deletePath(item.remotePath);
             linuxFileCache.delete(item.remotePath);
-            window.WavedState.toast(`Deleted ${item.name}`);
+            window.HalcyonState.toast(`Deleted ${item.name}`);
             selectedKey = '';
             loadLinuxDir(curDir);
           } catch (err) {
-            window.WavedState.toast(err?.message || 'Delete failed');
+            window.HalcyonState.toast(err?.message || 'Delete failed');
           }
           return;
         }
@@ -561,7 +501,7 @@
           const ide = readIdeFiles();
           delete ide[item.name];
           writeIdeFiles(ide);
-          window.WavedState.toast(`Deleted ${item.name}`);
+          window.HalcyonState.toast(`Deleted ${item.name}`);
           selectedKey = '';
           render();
           return;
@@ -569,7 +509,7 @@
         if (item.source === 'notes') {
           const notes = readNotes().filter(n => n.id !== item.noteId);
           writeNotes(notes);
-          window.WavedState.toast(`Deleted ${item.name}`);
+          window.HalcyonState.toast(`Deleted ${item.name}`);
           selectedKey = '';
           render();
           return;
@@ -579,12 +519,12 @@
         if (curDir === '/Trash') {
           delete fs[item.key];
           Object.keys(fs).forEach(k => { if (k.startsWith(item.key + '/')) delete fs[k]; });
-          window.WavedState.toast(`Permanently deleted ${item.name}`);
+          window.HalcyonState.toast(`Permanently deleted ${item.name}`);
         } else {
           const trashKey = '/Trash/' + Date.now().toString(36) + '_' + item.name;
           fs[trashKey] = { ...fs[item.key], origPath: item.key, mtime: Date.now() };
           delete fs[item.key];
-          window.WavedState.toast(`Moved ${item.name} to Trash`);
+          window.HalcyonState.toast(`Moved ${item.name} to Trash`);
         }
         saveStore(fs);
         selectedKey = '';
@@ -601,13 +541,13 @@
         delete fs[item.key];
         saveStore(fs);
         selectedKey = '';
-        window.WavedState.toast(`Restored to ${dest}`);
+        window.HalcyonState.toast(`Restored to ${dest}`);
         render();
       }
 
       async function renameItem(item) {
         if (item.virtual || item.source === 'music') return;
-        const next = await window.WavedDialog.prompt({ title: 'Rename', message: 'New name', value: item.name, okText: 'Rename', selectStem: true });
+        const next = await window.HalcyonDialog.prompt({ title: 'Rename', message: 'New name', value: item.name, okText: 'Rename', selectStem: true });
         if (!next || !next.trim() || next.trim() === item.name) return;
         const clean = next.trim().replace(/[\\/]/g, '_');
         if (item.source === 'ide') {
@@ -628,7 +568,7 @@
         }
         fs = loadStore();
         const dest = normPath(parentDir(item.key) + '/' + clean);
-        if (fs[dest]) return window.WavedState.toast('Name already exists');
+        if (fs[dest]) return window.HalcyonState.toast('Name already exists');
         fs[dest] = { ...fs[item.key], mime: item.type === 'dir' ? 'inode/directory' : guessMime(clean), mtime: Date.now() };
         delete fs[item.key];
         if (item.type === 'dir') {
@@ -657,25 +597,25 @@
           <div class="fe-insp-head">
             <span class="fe-insp-ico">${iconFor(item)}</span>
             <div style="min-width:0;flex:1;">
-              <div class="fe-insp-name">${esc(item.name)}</div>
-              <div class="dim mono" style="font-size:10.5px;">${item.type === 'dir' ? 'Folder' : fmtBytes(item.size)} · ${fmtDate(item.mtime)}</div>
+              <div class="fe-insp-name">${esc(trashName(item))}</div>
+              <div class="fe-insp-meta">${item.type === 'dir' ? 'Folder' : fmtBytes(item.size)}${item.mtime ? `, changed ${fmtDate(item.mtime)}` : ''}</div>
             </div>
-            <button type="button" class="wos-btn fe-insp-close" style="width:24px;height:24px;padding:0;">${I.ui('close')}</button>
+            <button type="button" class="ib fe-insp-close" aria-label="Close">${I.ui('close')}</button>
           </div>
           <div class="fe-insp-preview">
             ${isImg ? `<img src="${item.dataUrl}" alt="" />` : ''}
             ${isVid ? `<video src="${item.dataUrl}" controls playsinline></video>` : ''}
             ${isAud ? `<audio src="${item.dataUrl}" controls style="width:100%;"></audio>` : ''}
             ${canEditText ? `<textarea class="fe-insp-editor" spellcheck="false"></textarea>` : ''}
-            ${!isImg && !isVid && !isAud && !canEditText ? `<div class="fe-insp-blank">${iconFor(item)}<span class="dim" style="font-size:11.5px;">${esc(item.mime || 'Folder')}</span></div>` : ''}
+            ${!isImg && !isVid && !isAud && !canEditText ? `<div class="fe-insp-blank">${iconFor(item)}</div>` : ''}
           </div>
           <div class="fe-insp-actions">
             ${canEditText ? `<button type="button" class="wos-btn wos-btn-primary fe-act-save">Save</button>` : ''}
-            <button type="button" class="wos-btn fe-act-open">${item.type === 'dir' ? 'Open Folder' : 'Open'}</button>
+            <button type="button" class="wos-btn fe-act-open">Open</button>
             ${item.type === 'file' && item.source !== 'music' ? `<button type="button" class="wos-btn fe-act-dl">${I.ui('download')}</button>` : ''}
-            ${!item.virtual && item.source !== 'music' ? `<button type="button" class="wos-btn fe-act-ren">${I.ui('edit')}</button>` : ''}
+            ${!item.virtual && !KIND[item.key] && item.source !== 'music' ? `<button type="button" class="wos-btn fe-act-ren">${I.ui('edit')}</button>` : ''}
             ${curDir === '/Trash' ? `<button type="button" class="wos-btn wos-btn-primary fe-act-rest">Restore</button>` : ''}
-            ${!item.virtual ? `<button type="button" class="wos-btn wos-btn-danger fe-act-del" title="${item.source === 'music' ? 'Remove song' : 'Delete'}">${I.ui('trash')}</button>` : ''}
+            ${!item.virtual && !KIND[item.key] ? `<button type="button" class="wos-btn wos-btn-danger fe-act-del" title="${item.source === 'music' ? 'Remove song' : 'Delete'}">${I.ui('trash')}</button>` : ''}
           </div>
         `;
 
@@ -684,7 +624,7 @@
           if (item.source === 'linux' && item.content === null) {
             ed.value = 'Loading from Linux container…';
             ed.disabled = true;
-            window.WavedLinux?.readFile(item.remotePath).then(res => {
+            window.HalcyonLinux?.readFile(item.remotePath).then(res => {
               if (!res.isBinary) {
                 linuxFileCache.set(item.remotePath, res.content);
                 item.content = res.content;
@@ -709,12 +649,12 @@
           const val = ed.value;
           if (item.source === 'linux') {
             try {
-              await window.WavedLinux.writeFile(item.remotePath, val);
+              await window.HalcyonLinux.writeFile(item.remotePath, val);
               linuxFileCache.set(item.remotePath, val);
               item.content = val;
-              window.WavedState.toast(`Saved ${item.name} to Linux`);
+              window.HalcyonState.toast(`Saved ${item.name} to Linux`);
             } catch (err) {
-              window.WavedState.toast(err?.message || 'Save failed');
+              window.HalcyonState.toast(err?.message || 'Save failed');
             }
             return;
           }
@@ -730,98 +670,77 @@
             fs = loadStore();
             if (fs[item.key]) { fs[item.key].content = val; fs[item.key].mtime = Date.now(); saveStore(fs); }
           }
-          window.WavedState.toast(`Saved ${item.name}`);
+          window.HalcyonState.toast(`Saved ${item.name}`);
           render();
         });
       }
 
+      const nothing = (icon, title, text, btn) => { const n = document.createElement('div'); n.className = 'fx-none'; n.innerHTML = `${icon}<h3></h3><p></p>`; n.querySelector('h3').textContent = title; n.querySelector('p').textContent = text; if (btn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wos-btn'; b.textContent = btn[0]; b.onclick = btn[1]; n.append(b); } return n; };
+      let shown = [];
+      function select(item) { selectedKey = item ? item.key : ''; filesPane.querySelectorAll('.fx-i').forEach(n => { const on = n.dataset.k === selectedKey; n.classList.toggle('on', on); n.setAttribute('aria-selected', on); }); renderInspector(item); }
+      function itemMenu(item, x, y) {
+        const fixed = item.virtual || Object.keys(KIND).includes(item.key);
+        window.HalcyonMenu.open([{ label: 'Open', icon: I.ui(item.type === 'dir' ? 'folder' : 'ext'), action: () => openItem(item) }, item.type === 'file' && item.source !== 'music' && { label: 'Download', icon: I.ui('download'), action: () => downloadItem(item) },
+          curDir === '/Trash' && { label: 'Put back', icon: I.ui('back'), action: () => restoreItem(item) }, !fixed && item.source !== 'music' && curDir !== '/Trash' && { label: 'Rename\u2026', icon: I.ui('edit'), action: () => renameItem(item) },
+          ...(fixed ? [] : ['sep', { label: item.source === 'music' ? 'Remove from queue' : curDir === '/Trash' ? 'Delete for good' : item.source === 'fs' ? 'Move to Trash' : 'Delete', icon: I.ui('trash'), danger: true, action: () => deleteItem(item) }])].filter(Boolean), x, y);
+      }
+      function make(item, i) {
+        const el = document.createElement('button'); el.type = 'button'; el.className = 'fx-i' + (item.type === 'dir' ? ' dir' : ''); el.dataset.k = item.key; el.title = trashName(item); el.setAttribute('role', 'option');
+        const pic = item.mime.startsWith('image/') && item.dataUrl ? `<span class="p"><img src="${esc(item.dataUrl)}" alt="" loading="lazy"></span>` : `<span class="p">${iconFor(item)}</span>`;
+        el.innerHTML = pic + '<b></b>' + (viewMode === 'list' ? `<small>${item.type === 'dir' ? 'Folder' : (extOf(item.name) || 'File').toUpperCase()}</small><small>${item.type === 'dir' ? '' : fmtBytes(item.size)}</small><small>${item.mtime ? fmtDate(item.mtime) : ''}</small>` : ''); el.querySelector('b').textContent = trashName(item);
+        el.onclick = e => { e.stopPropagation(); select(item); }; el.ondblclick = e => { e.stopPropagation(); openItem(item); }; el.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); select(item); itemMenu(item, e.clientX, e.clientY); };
+        el.onkeydown = e => {
+          const all = [...filesPane.querySelectorAll('.fx-i')], at = all.indexOf(el), per = viewMode === 'list' ? 1 : all.filter(n => n.offsetTop === el.offsetTop).length || 1, go = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: per, ArrowUp: -per }[e.key];
+          if (go) { e.preventDefault(); const n = all[Math.max(0, Math.min(all.length - 1, at + go))]; n.focus(); n.click(); } else if (e.key === 'Enter') { e.preventDefault(); openItem(item); } else if (e.key === 'F2') { e.preventDefault(); if (!item.virtual && !KIND[item.key]) renameItem(item); } else if (e.key === 'Delete' && !item.virtual && !KIND[item.key]) deleteItem(item); else if (e.key === 'Backspace') goBack();
+        };
+        return el;
+      }
       function render() {
-        renderPlaces();
-        renderCrumbs();
-        updateStorageBar();
-
-        const items = listEntries(curDir);
-        statCountEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
-        statPathEl.textContent = curDir;
-        win.setTitle(`Files — ${baseName(curDir) || 'Home'}`);
-
-        filesPane.className = 'fe-pane-files ' + (viewMode === 'grid' ? 'fe-grid' : 'fe-list');
-        filesPane.innerHTML = '';
-
-        if (isLinuxDir(curDir) && linuxLoading) {
-          filesPane.innerHTML = `<div class="fe-empty dim">Loading Linux container filesystem…</div>`;
-          renderInspector(null);
-          return;
-        }
-        if (isLinuxDir(curDir) && linuxError) {
-          filesPane.innerHTML = `<div class="fe-empty dim">${esc(linuxError)}</div>`;
-          renderInspector(null);
-          return;
-        }
-        if (!items.length) {
-          filesPane.innerHTML = `<div class="fe-empty dim">${curDir === '/Trash' ? 'Trash is empty.' : 'This folder is empty.'}</div>`;
-          renderInspector(null);
-          return;
-        }
-
-        let selectedItem = null;
-        items.forEach(item => {
-          const isSel = item.key === selectedKey;
-          if (isSel) selectedItem = item;
-          const el = document.createElement('button');
-          el.type = 'button';
-          el.className = 'fe-item' + (isSel ? ' selected' : '') + (item.type === 'dir' ? ' is-dir' : '');
-          if (viewMode === 'grid') {
-            const thumb = item.mime.startsWith('image/') && item.dataUrl
-              ? `<img class="fe-thumb-img" src="${item.dataUrl}" alt="" />`
-              : `<span class="fe-item-ico">${iconFor(item)}</span>`;
-            el.innerHTML = `${thumb}<span class="fe-item-name">${esc(item.name)}</span>`;
-          } else {
-            el.innerHTML = `
-              <span class="fe-item-ico">${iconFor(item)}</span>
-              <span class="fe-item-name">${esc(item.name)}</span>
-              <span class="fe-item-meta mono dim">${item.type === 'dir' ? 'Folder' : fmtBytes(item.size)}</span>
-              <span class="fe-item-date mono dim">${fmtDate(item.mtime)}</span>
-            `;
-          }
-          el.addEventListener('click', e => {
-            e.stopPropagation();
-            selectedKey = item.key;
-            render();
-          });
-          el.addEventListener('dblclick', e => {
-            e.stopPropagation();
-            openItem(item);
-          });
-          filesPane.appendChild(el);
-        });
-
-        renderInspector(selectedItem);
+        renderPlaces(); renderCrumbs(); updateStorageBar();
+        const items = shown = listEntries(curDir), top = filesPane.scrollTop; container.querySelectorAll('.fx-view button').forEach(b => { b.classList.toggle('on', b.dataset.v === viewMode); b.setAttribute('aria-pressed', b.dataset.v === viewMode); });
+        $('.fx-new').hidden = curDir === '/Trash' || curDir === '/Music'; footEl.replaceChildren(`${items.length} ${items.length === 1 ? 'item' : 'items'}`); if (curDir === '/Trash' && items.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wos-btn wos-btn-danger'; b.textContent = 'Empty Trash'; b.onclick = emptyTrash; footEl.append(b); }
+        win.setTitle(`Files \u2014 ${NAMES[curDir] || baseName(curDir) || 'Home'}`); searchIn.placeholder = `Search ${NAMES[curDir] || baseName(curDir)}`;
+        filesPane.className = 'fx-pane ' + viewMode; filesPane.setAttribute('role', 'listbox');
+        const stop = n => { filesPane.replaceChildren(n); renderInspector(null); };
+        if (isLinuxDir(curDir) && linuxLoading) return stop(nothing(I.folder('linux', '#8fe08f'), 'Loading\u2026', 'Asking your Linux server for its files.'));
+        if (isLinuxDir(curDir) && linuxError) return stop(nothing(I.folder('linux', '#8fe08f'), 'Couldn\u2019t open Linux', linuxError, ['Try again', () => navigate(curDir, false)]));
+        if (!items.length) return stop(searchQ ? nothing(I.file('a'), 'No matches', `Nothing here is called \u201c${searchQ}\u201d.`) : curDir === '/Trash' ? nothing(I.trash(), 'Trash is empty', 'Things you delete wait here until you empty it.') : curDir === '/Music' ? nothing(folderIcon('/Music'), 'The queue is empty', 'Songs you play in Music show up here.', ['Open Music', () => window.HalcyonWM.open('music')]) : nothing(folderIcon(curDir), 'This folder is empty', 'Drop files here, or add some from this device.', ['Add files', () => fileIn.click()]));
+        const groups = searchQ || curDir !== '/Home' ? [['', items]] : [['Folders', items.filter(i => i.type === 'dir' && !i.virtual)], ['From your apps', items.filter(i => i.virtual)], ['Files', items.filter(i => i.type !== 'dir')], ['Recent', recent()]];
+        const head = viewMode === 'list' ? '<div class="fx-head"><span>Name</span><span>Type</span><span>Size</span><span>Changed</span></div>' : ''; filesPane.innerHTML = groups.length > 1 ? '' : head;
+        for (const [title, list] of groups) { if (!list.length) continue; if (title) { const h = document.createElement('h3'); h.textContent = title; filesPane.append(h); } const g = document.createElement('div'); g.className = 'fx-g'; g.append(...list.map(make)); filesPane.append(g); }
+        filesPane.scrollTop = top; select(items.find(i => i.key === selectedKey) || null);
       }
+      // the last things you changed, wherever they are
+      function recent() { return Object.entries(fs).filter(([k, v]) => v.type === 'file' && k.startsWith('/Home/') && k.split('/').length > 3).sort((a, b) => (b[1].mtime || 0) - (a[1].mtime || 0)).slice(0, 6).map(([k, v]) => ({ key: k, name: baseName(k), type: 'file', source: 'fs', mime: v.mime || guessMime(k), size: v.size || new Blob([String(v.content ?? '')]).size, content: String(v.content ?? ''), dataUrl: v.dataUrl || '', mtime: v.mtime })); }
+      async function emptyTrash() { if (!(await window.HalcyonDialog.confirm({ title: 'Empty Trash', message: 'Delete everything in Trash for good?', okText: 'Empty Trash', danger: true }))) return; fs = loadStore(); for (const k of Object.keys(fs)) if (k.startsWith('/Trash/')) delete fs[k]; saveStore(fs); render(); }
 
-      backBtn.addEventListener('click', () => { if (histPos > 0) { histPos--; navigate(history[histPos], false); } });
+      const goBack = () => { if (histPos > 0) { histPos--; navigate(history[histPos], false); } };
+      backBtn.addEventListener('click', goBack);
       fwdBtn.addEventListener('click', () => { if (histPos < history.length - 1) { histPos++; navigate(history[histPos], false); } });
-      searchIn.addEventListener('input', () => { searchQ = searchIn.value; render(); });
-      container.querySelectorAll('.fe-view-seg button').forEach(b => {
-        b.addEventListener('click', () => {
-          viewMode = b.dataset.v;
-          container.querySelectorAll('.fe-view-seg button').forEach(x => x.classList.toggle('active', x === b));
-          render();
-        });
-      });
+      searchIn.addEventListener('input', () => { searchQ = searchIn.value.trim(); render(); });
+      container.querySelectorAll('.fx-view button').forEach(b => b.addEventListener('click', () => { viewMode = b.dataset.v; keepView(); render(); }));
+      const under = (el, items, w = 0) => { const q = el.getBoundingClientRect(); window.HalcyonMenu.open(items, w ? q.right - w : q.left, q.bottom + 6); };
+      const newItems = () => [{ label: 'File\u2026', icon: I.ui('file'), action: newFile }, { label: 'Folder\u2026', icon: I.ui('folder'), disabled: ['/Code', '/Notes'].includes(curDir), action: newFolder }, 'sep', { label: 'Add from this device\u2026', icon: I.ui('upload'), action: () => fileIn.click() }];
+      $('.fx-new').addEventListener('click', e => under(e.currentTarget, newItems(), 236));
+      const sorts = () => [['name', 'Name'], ['date', 'Last changed'], ['type', 'Type'], ['size', 'Size']].map(([v, n]) => ({ label: n, checked: sortBy === v, action: () => { sortBy = v; keepView(); render(); } }));
+      $('.fx-sort').addEventListener('click', e => under(e.currentTarget, [{ header: 'Sort by' }, ...sorts()], 236));
+      filesPane.addEventListener('contextmenu', e => { if (e.target.closest('.fx-i')) return; e.preventDefault(); e.stopPropagation(); select(null); window.HalcyonMenu.open([...(curDir === '/Trash' || curDir === '/Music' ? [] : [...newItems(), 'sep']), { label: 'Sort by', icon: I.ui('sort'), submenu: sorts() }, { label: 'Refresh', icon: I.ui('reload'), action: () => navigate(curDir, false) }], e.clientX, e.clientY); });
+      let over = 0; const carries = e => [...(e.dataTransfer?.types || [])].includes('Files');
+      rootEl.addEventListener('dragenter', e => { if (carries(e)) { over++; rootEl.classList.add('drop'); } }); rootEl.addEventListener('dragleave', e => { if (carries(e) && --over <= 0) { over = 0; rootEl.classList.remove('drop'); } });
+      rootEl.addEventListener('dragover', e => { if (carries(e)) e.preventDefault(); }); rootEl.addEventListener('drop', e => { if (!carries(e)) return; e.preventDefault(); e.stopPropagation(); over = 0; rootEl.classList.remove('drop'); addFiles([...e.dataTransfer.files]); });
 
-      container.querySelector('.fe-new-file').addEventListener('click', async () => {
-        if (curDir === '/Music' || curDir === '/Trash') return window.WavedState.toast('Cannot create files here');
-        const name = await window.WavedDialog.prompt({ title: 'New File', message: 'File name', value: curDir === '/Code' ? 'script.js' : isLinuxDir(curDir) ? 'script.py' : 'untitled.txt', okText: 'Create', selectStem: true });
+      async function newFile() {
+        if (curDir === '/Music' || curDir === '/Trash') return window.HalcyonState.toast('Files can\u2019t be made here.');
+        const name = await window.HalcyonDialog.prompt({ title: 'New file', message: 'File name', value: curDir === '/Code' ? 'script.js' : isLinuxDir(curDir) ? 'script.py' : 'untitled.txt', okText: 'Create', selectStem: true });
         if (!name || !name.trim()) return;
         const clean = name.trim().replace(/[\\/]/g, '_');
         if (isLinuxDir(curDir)) {
           const base = linuxRemotePath || toRemotePath(curDir) || '/home/guest';
           const dest = (base === '/' ? '' : base) + '/' + clean;
           try {
-            await window.WavedLinux.writeFile(dest, '');
+            await window.HalcyonLinux.writeFile(dest, '');
             loadLinuxDir(curDir);
-          } catch (err) { window.WavedState.toast(err?.message || 'Create failed'); }
+          } catch (err) { window.HalcyonState.toast(err?.message || 'Create failed'); }
           return;
         }
         if (curDir === '/Code') {
@@ -847,22 +766,22 @@
         saveStore(fs);
         selectedKey = dest;
         render();
-      });
+      }
 
-      container.querySelector('.fe-new-dir').addEventListener('click', async () => {
+      async function newFolder() {
         if (curDir === '/Code' || curDir === '/Notes' || curDir === '/Music' || curDir === '/Trash') {
-          return window.WavedState.toast('Folders can be created inside /Home or /Linux');
+          return window.HalcyonState.toast('Folders can\u2019t be made here.');
         }
-        const name = await window.WavedDialog.prompt({ title: 'New Folder', message: 'Folder name', value: 'New Folder', okText: 'Create' });
+        const name = await window.HalcyonDialog.prompt({ title: 'New folder', message: 'Folder name', value: 'New folder', okText: 'Create' });
         if (!name || !name.trim()) return;
         const clean = name.trim().replace(/[\\/]/g, '_');
         if (isLinuxDir(curDir)) {
           const base = linuxRemotePath || toRemotePath(curDir) || '/home/guest';
           const dest = (base === '/' ? '' : base) + '/' + clean;
           try {
-            await window.WavedLinux.mkdir(dest);
+            await window.HalcyonLinux.mkdir(dest);
             loadLinuxDir(curDir);
-          } catch (err) { window.WavedState.toast(err?.message || 'mkdir failed'); }
+          } catch (err) { window.HalcyonState.toast(err?.message || 'mkdir failed'); }
           return;
         }
         fs = loadStore();
@@ -871,21 +790,16 @@
         saveStore(fs);
         selectedKey = dest;
         render();
-      });
+      }
 
-      container.querySelector('.fe-upload').addEventListener('click', () => fileIn.click());
-      fileIn.addEventListener('change', () => {
-        const list = Array.from(fileIn.files || []);
+      fileIn.addEventListener('change', () => { const l = [...fileIn.files]; fileIn.value = ''; addFiles(l); });
+      function addFiles(list) {
         if (!list.length) return;
-        const targetDir = (curDir === '/Music' || curDir === '/Trash' || curDir === '/Notes') ? '/Home/Downloads' : curDir;
+        const targetDir = (curDir === '/Music' || curDir === '/Trash' || curDir === '/Notes') ? '/Home/Downloads' : curDir; let left = list.length, bad = 0;
+        const done = ok => { if (!ok) bad++; if (--left) return; render(); if (bad < list.length) window.HalcyonState.toast(`Added ${list.length - bad} file${list.length - bad === 1 ? '' : 's'} to ${NAMES[targetDir] || baseName(targetDir)}`); };
         list.forEach(file => {
           const clean = file.name.replace(/[\\/]/g, '_');
           const mime = file.type || guessMime(clean);
-          // programs are too big for this small file store, and belong in Windows Programs anyway
-          if (window.HalcyonExe?.isProg(file.name) && !/\.(bat|com)$/i.test(file.name)) {
-            file.arrayBuffer().then(b => window.WavedWM.open('exe', { files: [{ path: file.name, bytes: new Uint8Array(b) }] }));
-            return;
-          }
           const rd = new FileReader();
           if (isTextLike(clean, mime) && file.size < 512 * 1024) {
             rd.onload = async () => {
@@ -893,9 +807,9 @@
               if (isLinuxDir(targetDir)) {
                 const base = linuxRemotePath || toRemotePath(targetDir) || '/home/guest';
                 try {
-                  await window.WavedLinux.writeFile((base === '/' ? '' : base) + '/' + clean, txt);
+                  await window.HalcyonLinux.writeFile((base === '/' ? '' : base) + '/' + clean, txt);
                   loadLinuxDir(curDir);
-                } catch (err) { window.WavedState.toast(err?.message || 'Upload failed'); }
+                } catch (err) { window.HalcyonState.toast(err?.message || 'Upload failed'); }
                 return;
               }
               if (targetDir === '/Code') {
@@ -905,9 +819,9 @@
               } else {
                 fs = loadStore();
                 fs[normPath(targetDir + '/' + clean)] = { type: 'file', mime, content: txt, size: file.size, mtime: Date.now() };
-                saveStore(fs);
+                if (!saveStore(fs)) return done(false);
               }
-              render();
+              done(true);
             };
             rd.readAsText(file);
           } else {
@@ -915,19 +829,16 @@
               const dUrl = String(rd.result || '');
               fs = loadStore();
               fs[normPath(targetDir + '/' + clean)] = { type: 'file', mime, dataUrl: dUrl, size: file.size, mtime: Date.now() };
-              saveStore(fs);
-              render();
+              done(saveStore(fs));
             };
             rd.readAsDataURL(file);
           }
         });
-        fileIn.value = '';
-        window.WavedState.toast(`Uploaded ${list.length} file${list.length > 1 ? 's' : ''}`);
-      });
+      }
 
-      filesPane.addEventListener('click', () => { selectedKey = ''; render(); });
+      filesPane.addEventListener('click', () => select(null));
 
-      const unsubFs = window.WavedState.on('fs:change', render);
+      const unsubFs = window.HalcyonState.on('fs:change', render);
       render();
 
       return {

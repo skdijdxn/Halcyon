@@ -12,13 +12,14 @@
   const enc = new TextEncoder(), dec = new TextDecoder(), C = globalThis.crypto, ls = localStorage;
   const b64 = u => { u = new Uint8Array(u); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const ST = () => window.WavedState, emit = () => ST()?.emit?.('acct:change', info());
+  const ST = () => window.HalcyonState, emit = () => ST()?.emit?.('acct:change', info());
   class AcctError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
   /* ---------- this device's store ---------- */
   let dbP; const db = () => dbP || (dbP = new Promise((res, rej) => { const r = indexedDB.open('halcyon-account', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const kv = (mode, f) => db().then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); }));
-  const kget = k => kv('readonly', s => s.get(k)), kput = (k, v) => kv('readwrite', s => s.put(v, k)), kclear = () => kv('readwrite', s => s.clear());
+  const K = window.HalcyonKeys, tidy = v => v?.map ? { ...v, map: K.toNow(v.map) } : v;   // saved by an earlier version: today's names
+  const kget = k => kv('readonly', s => s.get(k)).then(v => k.startsWith('base:') ? tidy(v) : k === 'guest' && v ? Object.fromEntries(Object.entries(v).map(([n, m]) => [n, K.toNow(m)])) : v), kput = (k, v) => kv('readwrite', s => s.put(v, k)), kclear = () => kv('readwrite', s => s.clear());
 
   /* ---------- encryption ---------- */
   const rnd = n => C.getRandomValues(new Uint8Array(n));
@@ -81,12 +82,12 @@
   const late = (p, ms, what = 'timeout') => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(what)), ms))]);
 
   /* ---------- what is saved, and in which box ---------- */
-  const SKIP = /^wavedos\.(games\.(cache|realcovers)|accounts|active_account|profile|ichlink)/, WEB = /^waved_(theme|icon_pack|sidebar|sidebar_cfg|shortcuts|search_engine|tab_cloak|appearance|glass|anim|font|fav_games|recent_games|adblock|hold_tabs|catch_popups|popups_newtab|panic_key|launch_mode|blank_redirect|autoblank|exp_flags|holiday|games_source|preloaded_wisp)_v\d$|^waved_(adblock_on|search_engine)$/;
+  const SKIP = /^hal\.(games\.(cache|realcovers)|accounts|active_account|profile|ichlink)/, WEB = /^hal_(theme|icon_pack|sidebar|sidebar_cfg|shortcuts|search_engine|tab_cloak|appearance|glass|anim|font|fav_games|recent_games|adblock|hold_tabs|catch_popups|popups_newtab|panic_key|launch_mode|blank_redirect|autoblank|exp_flags|holiday|games_source|preloaded_wisp)_v\d$|^hal_(adblock_on|search_engine)$/;
   function boxOf(k) {
     if (k === 'halcyon.profile') return 'profile'; if (k === 'halcyon.links') return 'links';
-    if (/^waved_gsave_|^waved_(fav|recent)_games/.test(k)) return 'games'; if (WEB.test(k)) return 'settings';
-    if (!k.startsWith('wavedos.') || SKIP.test(k)) return '';
-    const n = k.slice(8); return /^(notes|sticky)/.test(n) ? 'notes' : /^(tasks|timers|alarms)/.test(n) ? 'tasks' : /^fs/.test(n) ? 'files' : /^halcyonide/.test(n) ? 'code' : /^music/.test(n) ? 'music' : /^(games|gsave)/.test(n) ? 'games' : /^chat/.test(n) ? 'chat' : 'settings';
+    if (/^hal_gsave_|^hal_(fav|recent)_games/.test(k)) return 'games'; if (WEB.test(k)) return 'settings';
+    if (!k.startsWith('hal.') || SKIP.test(k)) return '';
+    const n = k.slice(4); return /^(notes|sticky)/.test(n) ? 'notes' : /^(tasks|timers|alarms)/.test(n) ? 'tasks' : /^fs/.test(n) ? 'files' : /^halcyonide/.test(n) ? 'code' : /^music/.test(n) ? 'music' : /^(games|gsave)/.test(n) ? 'games' : /^chat/.test(n) ? 'chat' : 'settings';
   }
   function collect() { const out = Object.fromEntries(NAMES.map(n => [n, {}])); for (let i = 0; i < ls.length; i++) { const k = ls.key(i), n = boxOf(k); if (n) out[n][k] = ls.getItem(k); } return out; }
   const str = m => JSON.stringify(Object.keys(m).sort().map(k => [k, m[k]]));
@@ -110,8 +111,8 @@
   const base = {};            // what the server and this device last agreed on: { rev, map }
   const held = new Set();     // newer on the server, waiting for a reload before it can be used here
   let unlisten = null, timer = 0, busy = null, revs = {}, bornAt = Date.now(), stopped = false;
-  async function lockBox(name, map, rev) { const b = await seal(dek, await pack(JSON.stringify(map)), `${hint.uid}|doc|${name}`); return { ...b, rev, at: F.now }; }
-  async function openBox(name, d) { const m = JSON.parse(await unpack(await unseal(dek, d, `${hint.uid}|doc|${name}`))); if (!m || typeof m !== 'object') throw new Error('bad box'); return m; }
+  async function lockBox(name, map, rev) { const b = await seal(dek, await pack(JSON.stringify(K.toBefore(map))), `${hint.uid}|doc|${name}`); return { ...b, rev, at: F.now }; }
+  async function openBox(name, d) { const m = JSON.parse(await unpack(await unseal(dek, d, `${hint.uid}|doc|${name}`))); if (!m || typeof m !== 'object') throw new Error('bad box'); return K.toNow(m); }
   async function push(name, map) {
     const rev = (base[name]?.rev || 0) + 1, box = await lockBox(name, map, rev);
     if (box.ct.length > 3000000) { tooBig.add(name); return; } tooBig.delete(name);
@@ -129,7 +130,7 @@
     held.delete(name); base[name] = { rev: d.rev, map: R }; await kput('base:' + name, base[name]); return change;
   }
   // only right after opening, with nothing open, may newer data be put in place (the page then reloads by itself, once)
-  const quiet = () => Date.now() - bornAt < 15000 && !sessionStorage.getItem('halcyon.reloaded') && !(window.WavedWM?.getWindows?.() || []).length;
+  const quiet = () => Date.now() - bornAt < 15000 && !sessionStorage.getItem('halcyon.reloaded') && !(window.HalcyonWM?.getWindows?.() || []).length;
   function reload() { stopped = true; clearTimeout(timer); return window.HalcyonUpdate.reopen(); }   // also works where the page has no address to reload (the launcher)
   let asked = 0;
   function offer() { if (Date.now() - asked < 60000) return; asked = Date.now(); ST()?.toast?.('Your account changed on another device.', { title: 'Halcyon', action: { label: 'Reload', run: reload }, ms: 20000 }); }
@@ -164,7 +165,7 @@
       await kclear(); dek = await aes(raw); raw.fill(0); await kput('dek', dek); await kput('uid', user.uid); await kput('who', { uid: user.uid, email });
       const g = await window.__halcyonGuestLink?.take?.().catch(() => null);   // the Chat Hub account linked on this device comes along
       setHint({ uid: user.uid, email }); if (g) await saveLinks({ list: [g], active: g.email });
-      await window.WavedMusic?.uploads?.claim?.().catch(() => { }); sync = 'saving'; await run(); emit(); return { code: v.code };
+      await window.HalcyonMusic?.uploads?.claim?.().catch(() => { }); sync = 'saving'; await run(); emit(); return { code: v.code };
     } catch (e) { throw nice(e); }
   }
   // done in two steps: check() proves the password, and may say the recovery code is needed (after an email reset)
@@ -203,10 +204,10 @@
   }
   async function leave() {   // everything of this account goes off the device
     stopped = true; clearTimeout(timer); unlisten?.(); const wp = ST()?.get('wallpaper'), uid = hint?.uid, guest = await kget('guest').catch(() => null);
-    await window.WavedMusic?.uploads?.forget?.(uid).catch(() => { }); try { window.__wavedStandalone?.clearSession?.(); } catch { }
-    if (!/"wallpaper":"custom"/.test(guest?.settings?.['wavedos.state.v5'] || '')) indexedDB.deleteDatabase('halcyon-wallpaper');
+    await window.HalcyonMusic?.uploads?.forget?.(uid).catch(() => { }); try { window.__halcyonStandalone?.clearSession?.(); } catch { }
+    if (!/"wallpaper":"custom"/.test(guest?.settings?.['hal.state.v5'] || '')) indexedDB.deleteDatabase('halcyon-wallpaper');
     for (const n of NAMES) put(n, guest?.[n] || {});
-    if (!ls.getItem('wavedos.state.v5')) ls.setItem('wavedos.state.v5', JSON.stringify({ pickedWallpaper: true, themeId: 'auto', ...(wp && wp !== 'custom' ? { wallpaper: wp } : {}), _uiV2: true, _uiV3: true, _uiV55: true, _uiV8: true, _uiV9: true, _uiV10: true }));   // an account made on this device has no guest look to go back to: start clean, but not on the first-visit screen
+    if (!ls.getItem('hal.state.v5')) ls.setItem('hal.state.v5', JSON.stringify({ pickedWallpaper: true, themeId: 'auto', ...(wp && wp !== 'custom' ? { wallpaper: wp } : {}), _uiV2: true, _uiV3: true, _uiV55: true, _uiV8: true, _uiV9: true, _uiV10: true }));   // an account made on this device has no guest look to go back to: start clean, but not on the first-visit screen
     await kclear().catch(() => { }); dek = null; setHint(null); ls.setItem('halcyon.ich.fresh', '1'); sessionStorage.removeItem('halcyon.reloaded'); sync = 'off'; emit();
   }
   async function signOut() { try { await late(step(), 9000); } catch { } const unsaved = !['saved', 'full'].includes(sync); if (unsaved) throw new AcctError('unsaved', 'Your latest changes aren\u2019t saved yet.'); await forceOut(); }

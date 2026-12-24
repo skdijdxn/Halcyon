@@ -7,7 +7,7 @@
   const BIRD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg>';
   const CHAT = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 9h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" fill="#fff"/><g fill="#5865f2"><circle cx="12" cy="15" r="1.600"/><circle cx="16" cy="15" r="1.600"/><circle cx="20" cy="15" r="1.600"/></g></svg>';
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'ich',
     name: 'Chat Hub',
     short: 'Chat',
@@ -27,7 +27,7 @@
       function sync() {
         if (Date.now() - t0 > 30000) reveal();
         try {
-          const outer = frame.contentDocument; if (frame.contentWindow.WavedICHLink !== LINK) frame.contentWindow.WavedICHLink = LINK;   // given to this frame only, never put on Halcyon's own window
+          const outer = frame.contentDocument; if (frame.contentWindow.HalcyonICHLink !== LINK) frame.contentWindow.HalcyonICHLink = LINK;   // given to this frame only, never put on Halcyon's own window
           const inner = outer.querySelector('iframe'), doc = inner?.contentDocument;
           if (!open || looks++ % 5 === 0) use = /^(only )?light$/.test(doc?.documentElement ? inner.contentWindow.getComputedStyle(doc.documentElement).colorScheme : 'dark') ? 'light' : 'dark';   // asking makes the browser finish all pending styling, so only now and then   // a frame is only see-through when both sides use the same scheme
           if (frame.style.colorScheme !== use) frame.style.colorScheme = use;
@@ -55,7 +55,7 @@
         for (const x of [...list].sort((a, b) => b.active - a.active)) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = window.HalcyonGate.avatar({ name: x.username, color: '#5865f2' }) + '<span></span>'; b.lastChild.textContent = x.username; b.onclick = () => go(() => window.HalcyonLinks.choose(x.email)); pick.appendChild(b); }
         const other = document.createElement('button'); other.type = 'button'; other.className = 'alt'; other.textContent = 'Use another account'; other.onclick = () => go(() => window.HalcyonLinks.another()); pick.appendChild(other); pick.querySelector('button').focus();
       }).catch(start);
-      const off = window.WavedState.on('change', () => { clearTimeout(soon); soon = setTimeout(sync, 150); });
+      const off = window.HalcyonState.on('change', () => { clearTimeout(soon); soon = setTimeout(sync, 150); });
       return { cleanup() { clearTimeout(timer); clearTimeout(soon); off(); frame.srcdoc = ''; } };
     }
   });

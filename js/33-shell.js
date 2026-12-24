@@ -3,10 +3,10 @@
 (() => {
   'use strict';
 
-  const VERSION = '10.0';
-  const ST = () => window.WavedState;
-  const WM = () => window.WavedWM;
-  const ui = n => window.WavedIcons.ui(n);
+  const VERSION = '10.1';
+  const ST = () => window.HalcyonState;
+  const WM = () => window.HalcyonWM;
+  const ui = n => window.HalcyonIcons.ui(n);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const $ = (s, r = document) => r.querySelector(s);
   const calm = () => document.documentElement.dataset.anim === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +79,7 @@
   };
 
   /* ============================== Tasks + timers: shared by the apps, the widgets and the calendar ============================== */
-  const TASKS = 'wavedos.tasks.v1';
+  const TASKS = 'hal.tasks.v1';
   const Tasks = {
     all: () => { const a = store.get(TASKS, []); return Array.isArray(a) ? a : []; },
     save(a) { store.set(TASKS, a); ST().emit('tasks:change', a); },
@@ -107,7 +107,7 @@
       });
     } catch { }
   }
-  const TIMERS = 'wavedos.timers.v1', ALARMS = 'wavedos.alarms.v1';
+  const TIMERS = 'hal.timers.v1', ALARMS = 'hal.alarms.v1';
   const Timers = {
     all: () => { const a = store.get(TIMERS, []); return Array.isArray(a) ? a : []; },
     save(a) { store.set(TIMERS, a); ST().emit('timers:change'); },
@@ -138,27 +138,27 @@
   /* ============================== Launcher ============================== */
   // three cards of four, then a full row: the counts are chosen so no card has a half-empty line
   const GROUPS = [
-    ['Online', ['browser', 'ich', 'chat', 'webapps']],
+    ['Online', ['browser', 'ich', 'chat']],
     ['Play and create', ['games', 'music', 'stage', 'paint']],
     ['Work', ['notes', 'tasks', 'calculator', 'wavecode']],
-    ['Tools', ['files', 'settings', 'clock', 'weather', 'terminal', 'activity', 'exe']]
+    ['Tools', ['files', 'settings', 'clock', 'weather', 'terminal', 'activity']]
   ];
   let launcher = null, launchPrev = null;
-  const appIcon = a => a.isWebApp ? window.WavedWebApps.renderAppIconHtml(a.webAppMeta) : a.id === 'webapps' ? window.WavedIcons.app('webapps') : window.WavedIcons.app(a.id);
+  const appIcon = a => window.HalcyonIcons.app(a.id);
   function renderLauncher(q = '') {
     const body = $('.la-body', launcher);
     const needle = q.trim().toLowerCase();
     const apps = WM().getApps();
     const byId = new Map(apps.map(a => [a.id, a]));
     const listed = new Set(GROUPS.flatMap(g => g[1])), running = new Set((WM().getWindows() || []).map(w => w.app.id));
-    const all = [...GROUPS, ['Your web apps', apps.filter(a => a.isWebApp).map(a => a.id)], ['More', apps.filter(a => !a.isWebApp && !listed.has(a.id)).map(a => a.id)]];
+    const all = [...GROUPS, ['More', apps.filter(a => !listed.has(a.id)).map(a => a.id)]];
     // while searching: one list, best match first (that's the one Enter opens)
     const rate = id => { const a = byId.get(id); return a ? score(needle, a.name.toLowerCase() + ' ' + id) : 0; };
     const groups = needle ? [['Results', all.flatMap(g => g[1]).filter(id => rate(id) > 0).sort((x, y) => rate(y) - rate(x))]] : all;
     const html = groups.map(([name, ids], i) => {
       const tiles = ids.map(id => {
         const a = byId.get(id); if (!a) return '';
-        return `<button type="button" class="la-tile${a.isWebApp ? ' web' : ''}${running.has(id) ? ' open' : ''}" data-app-id="${esc(id)}"><span class="la-el">${appIcon(a)}</span><span class="la-name">${esc(a.name)}</span></button>`;
+        return `<button type="button" class="la-tile${running.has(id) ? ' open' : ''}" data-app-id="${esc(id)}"><span class="la-el">${appIcon(a)}</span><span class="la-name">${esc(a.name)}</span></button>`;
       }).join('');
       return tiles ? `<section class="${!needle && i < 3 ? 'la-card' : 'la-card wide'}"><h3>${name}</h3><div class="la-grid">${tiles}</div></section>` : '';
     }).join('');
@@ -337,8 +337,8 @@
     {
       id: 'note', name: 'Sticky Note', mount(b) {
         b.innerHTML = '<textarea placeholder="Jot something down" aria-label="Sticky note" spellcheck="false"></textarea>';
-        const t = $('textarea', b); t.value = store.get('wavedos.sticky.v1', '');
-        t.addEventListener('input', () => store.set('wavedos.sticky.v1', t.value));
+        const t = $('textarea', b); t.value = store.get('hal.sticky.v1', '');
+        t.addEventListener('input', () => store.set('hal.sticky.v1', t.value));
       }
     },
     {
@@ -444,21 +444,21 @@
     if (!q) return all.filter(i => i.group === 'System Apps' || i.group === 'Web Apps' || i.group === 'Actions').sort((a, b) => rank(a) - rank(b));
     const hits = [];
     if (/\d/.test(raw) && /[-+*/^%!×÷(]|[a-z]\(/i.test(raw) || /^(sqrt|sin|cos|tan|log|ln)\b/i.test(raw)) {
-      try { const v = fmtNum(calc(raw)); hits.push({ group: 'Answer', icon: window.WavedIcons.app('calculator'), appId: 'calculator', title: `= ${v}`, sub: 'Enter to copy', s: 999, run: () => { navigator.clipboard?.writeText(v.replace(/,/g, '')).then(() => ST().toast('Copied ' + v), () => ST().toast(v)); } }); } catch { }
+      try { const v = fmtNum(calc(raw)); hits.push({ group: 'Answer', icon: window.HalcyonIcons.app('calculator'), appId: 'calculator', title: `= ${v}`, sub: 'Enter to copy', s: 999, run: () => { navigator.clipboard?.writeText(v.replace(/,/g, '')).then(() => ST().toast('Copied ' + v), () => ST().toast(v)); } }); } catch { }
     }
     all.forEach(it => { const s = Math.max(score(q, it.title.toLowerCase()) * 1.2, score(q, it.keys || '') * 0.7); if (s > 0) hits.push({ ...it, s: s + (it.group === 'System Apps' ? 12 : 0) }); });
     const deep = (list, group, icon, appId, title, text, run) => list.map(x => ({ x, s: Math.max(score(q, title(x).toLowerCase()), text(x).toLowerCase().includes(q) ? 25 : 0) })).filter(h => h.s >= 25).sort((a, b) => b.s - a.s).slice(0, 4)
       .forEach(h => hits.push({ group, icon, appId, title: title(h.x), s: h.s * 0.8, run: () => run(h.x) }));
-    deep(store.get('wavedos.notes.v1', []) || [], 'Notes', window.WavedIcons.app('notes'), 'notes', n => n.title || 'Untitled', n => n.body || '', n => WM().open('notes', { id: n.id }));
-    deep(Tasks.all().filter(t => !t.done), 'Tasks', window.WavedIcons.app('tasks'), 'tasks', t => t.text, () => '', () => WM().open('tasks'));
-    deep(Object.entries(window.WavedFS?.load?.() || {}).filter(([k]) => /^\/Home\/.+/.test(k)), 'Files', window.WavedIcons.app('files'), 'files', ([k]) => k.split('/').pop(), () => '', ([k, v]) => WM().open('files', { path: v.type === 'dir' ? k : k.replace(/\/[^/]+$/, '') }));
+    deep(store.get('hal.notes.v1', []) || [], 'Notes', window.HalcyonIcons.app('notes'), 'notes', n => n.title || 'Untitled', n => n.body || '', n => WM().open('notes', { id: n.id }));
+    deep(Tasks.all().filter(t => !t.done), 'Tasks', window.HalcyonIcons.app('tasks'), 'tasks', t => t.text, () => '', () => WM().open('tasks'));
+    deep(Object.entries(window.HalcyonFS?.load?.() || {}).filter(([k]) => /^\/Home\/.+/.test(k)), 'Files', window.HalcyonIcons.app('files'), 'files', ([k]) => k.split('/').pop(), () => '', ([k, v]) => WM().open('files', { path: v.type === 'dir' ? k : k.replace(/\/[^/]+$/, '') }));
     // keep groups together, best group first
     const top = new Map(); hits.forEach(h => top.set(h.group, Math.max(top.get(h.group) || 0, h.s)));
     hits.sort((a, b) => top.get(b.group) - top.get(a.group) || (a.group < b.group ? -1 : a.group > b.group ? 1 : 0) || b.s - a.s);
     const out = hits.slice(0, 24);
     if (/^(https?:\/\/|[\w-]+(\.[\w-]+)+(\/|$))/i.test(raw)) out.unshift({ group: 'Web', icon: ui('globe'), title: `Go to ${raw}`, run: () => WM().open('browser', { url: /^https?:/i.test(raw) ? raw : 'https://' + raw }) });
     else out.push({ group: 'Web', icon: ui('search'), title: `Search the web for \u201c${raw}\u201d`, run: () => webSearch(raw) });
-    if (raw.length > 2) out.push({ group: 'Add', icon: window.WavedIcons.app('tasks'), appId: 'tasks', title: `Add task \u201c${raw}\u201d`, run: () => { Tasks.add(raw); ST().toast('Task added'); } });
+    if (raw.length > 2) out.push({ group: 'Add', icon: window.HalcyonIcons.app('tasks'), appId: 'tasks', title: `Add task \u201c${raw}\u201d`, run: () => { Tasks.add(raw); ST().toast('Task added'); } });
     return out;
   }
   const rank = i => ({ 'System Apps': 0, 'Web Apps': 1, Actions: 2 }[i.group] ?? 3);
@@ -501,7 +501,7 @@
   ];
   let corner = null;
   function onKey(e) {
-    if (window.WavedDialog?.open) return false;
+    if (window.HalcyonDialog?.open) return false;
     const wm = WM(), k = e.key, cur = wm.getActive(), typing = editable(e.target);
     const eat = () => { e.preventDefault(); return true; };
     if (k === 'F4' && !e.altKey) { toggleLauncher(); return eat(); }
@@ -529,6 +529,22 @@
   /* ============================== Settings pages ============================== */
   const fmtBytes = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(1) + ' GB';
   function lsBytes(prefix = '') { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(prefix)) n += (k.length + localStorage.getItem(k).length) * 2; } } catch { } return n; }
+  const CREDITS = [
+    ['Itsuki\u2019s Chat Hub', 'Halcyon, Chat Hub and Surge'],
+    ['Mercury Workshop', 'Scramjet, Epoxy and Wisp, which the Browser is built on, and two public relays', 'https://github.com/MercuryWorkshop'],
+    ['FreeWisp', 'Public relay for the Browser'],
+    ['Groq', 'Runs the AI models behind Surge', 'https://groq.com'],
+    ['OpenAI and Qwen', 'The open AI models: gpt-oss and Qwen'],
+    ['GN-Math, Truffled and UGS', 'The game lists'],
+    ['Ruffle', 'Plays Flash games', 'https://ruffle.rs'],
+    ['Audius', 'Trending music, shared by the artists', 'https://audius.co'],
+    ['Apple', 'Top songs list and 30-second previews'],
+    ['Monochrome, Piped and Invidious', 'Music search'],
+    ['LRCLIB', 'Song lyrics', 'https://lrclib.net'],
+    ['Open-Meteo', 'Weather', 'https://open-meteo.com'],
+    ['Google Firebase', 'Accounts', 'https://firebase.google.com'],
+    ['Inter, JetBrains Mono, Montserrat, Silkscreen and Big Shoulders', 'Fonts, under the Open Font License']
+  ];
   function settingsPane(tab, pane, redraw) {
     const st = ST().get();
     const row = (label, sub, ctl) => `<div class="set-row"><div><div class="set-label">${label}</div>${sub ? `<div class="set-sub">${sub}</div>` : ''}</div>${ctl}</div>`;
@@ -558,12 +574,15 @@
         + '<div class="set-sub">Shortcuts go to the page instead while you\u2019re clicked into a site, a game or Chat Hub.</div>';
     } else {
       pane.innerHTML = `
-        <div class="na-about"><span class="na-about-el"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span><div><h2>Halcyon</h2><p>Version ${VERSION}</p><p class="cr">${window.HalcyonLegal.mark()}</p><p class="cr">Inspo from Sodium by Exvy</p></div></div>
+        <div class="na-about"><span class="na-about-el"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2.500 8.400 10.100 6.700C11.200 4.700 13.200 3.500 15.500 3.500c3.300 0 5.900 2.600 5.900 5.900 0 5.500-4.700 8.700-9.600 11.300.6-2.600.4-4.600-.6-6.300-.9-1.600-1.400-3-1.200-4.400L2.500 8.400ZM15.600 6.700a1.150 1.150 0 1 0 0 2.300 1.150 1.150 0 0 0 0-2.300Z"/></svg></span><div><h2>Halcyon</h2><p>Version ${VERSION}</p><p class="cr">${window.HalcyonLegal.mark()}</p></div></div>
         <div class="set-title">Storage in this browser</div>
-        <div class="set-group">${[['Files', 'wavedos.fs'], ['Notes', 'wavedos.notes'], ['AI chats', 'wavedos.chat'], ['Game saves and lists', 'wavedos.g'], ['Everything else', '']].map(([n, p], i, a) => { const b = p ? lsBytes(p) : lsBytes() - a.slice(0, -1).reduce((s, x) => s + lsBytes(x[1]), 0); return row(n, '', `<span class="mono dim">${fmtBytes(b)}</span>`); }).join('')}
+        <div class="set-group">${[['Files', 'hal.fs'], ['Notes', 'hal.notes'], ['AI chats', 'hal.chat'], ['Game saves and lists', 'hal.g'], ['Everything else', '']].map(([n, p], i, a) => { const b = p ? lsBytes(p) : lsBytes() - a.slice(0, -1).reduce((s, x) => s + lsBytes(x[1]), 0); return row(n, '', `<span class="mono dim">${fmtBytes(b)}</span>`); }).join('')}
           ${row('Total, with uploads', 'Uploaded songs and backgrounds are kept separately and have much more room', '<span class="mono dim na-est">\u2026</span>')}</div>
         <div class="set-title">Device</div>
-        <div class="set-group">${row('Screen', '', `<span class="mono dim">${screen.width} \u00d7 ${screen.height}</span>`)}${row('Processor threads', '', `<span class="mono dim">${navigator.hardwareConcurrency || 'Unknown'}</span>`)}${row('Up for', '', `<span class="mono dim">${ST().uptimeString()}</span>`)}</div>`;
+        <div class="set-group">${row('Screen', '', `<span class="mono dim">${screen.width} \u00d7 ${screen.height}</span>`)}${row('Processor threads', '', `<span class="mono dim">${navigator.hardwareConcurrency || 'Unknown'}</span>`)}${row('Up for', '', `<span class="mono dim">${ST().uptimeString()}</span>`)}</div>
+        <div class="set-title">Credits</div>
+        <div class="set-group na-cred">${CREDITS.map(([n, what, url]) => url ? `<a href="${url}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><span>${esc(what)}</span></a>` : `<div><b>${esc(n)}</b><span>${esc(what)}</span></div>`).join('')}</div>
+        <div class="set-sub">Wallpapers, music, games and brands belong to the people who made them. Being listed here doesn\u2019t mean they made or approved Halcyon.</div>`;
       navigator.storage?.estimate?.().then(e => { const n = $('.na-est', pane); if (n) n.textContent = fmtBytes((e.usage || 0)); }).catch(() => { });
     }
   }

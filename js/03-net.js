@@ -1,8 +1,8 @@
 
-window.WavedNet = (() => {
+window.HalcyonNet = (() => {
   'use strict';
 
-  const sa = () => window.__wavedStandalone;
+  const sa = () => window.__halcyonStandalone;
   const hasWisp = () => !!(sa() && typeof sa().wispRequest === 'function');
   const dec = new TextDecoder('utf-8');
 
@@ -68,12 +68,16 @@ window.WavedNet = (() => {
     } finally { clearTimeout(tm); }
   }
 
+  // straight to the site first; the relay only helps out when that fails or takes too long
+  function either(url, straight, relay, patience) {
+    if (!canTryDirect(url)) return hasWisp() ? relay() : Promise.reject(new Error('unreachable'));
+    if (!hasWisp()) return straight();
+    let t = 0; const second = new Promise((ok, no) => { const go = () => { clearTimeout(t); relay().then(ok, no); }; t = setTimeout(go, patience); straight().then(v => { clearTimeout(t); ok(v); }, go); });
+    return second;
+  }
+
   async function jsonSmart(url, timeoutMs = 4000, opts = {}) {
-    const jobs = [];
-    if (canTryDirect(url)) jobs.push(direct(url, timeoutMs, opts).then(r => r.json()));
-    if (hasWisp()) jobs.push(wisp(url, { ...opts, timeoutMs: Math.max(timeoutMs, 5500) }).then(r => JSON.parse(dec.decode(r.bytes))));
-    if (!jobs.length) return null;
-    try { return await Promise.any(jobs); } catch { return null; }
+    try { return await either(url, () => direct(url, timeoutMs, opts).then(r => r.json()), () => wisp(url, { ...opts, timeoutMs: Math.max(timeoutMs, 5500) }).then(r => JSON.parse(dec.decode(r.bytes))), 3000); } catch { return null; }
   }
 
   async function jsonWisp(url, timeoutMs = 6000, opts = {}) {
@@ -82,10 +86,7 @@ window.WavedNet = (() => {
   }
 
   async function textSmart(url, timeoutMs = 15000, opts = {}) {
-    const jobs = [];
-    if (canTryDirect(url)) jobs.push(direct(url, timeoutMs, opts).then(r => r.text()));
-    if (hasWisp()) jobs.push(wisp(url, { lane: 'bulk', timeoutMs: Math.max(timeoutMs, 20000), maxAttempts: 2 }).then(r => dec.decode(r.bytes)));
-    return await Promise.any(jobs);
+    return either(url, () => direct(url, timeoutMs, opts).then(r => r.text()), () => wisp(url, { lane: 'bulk', timeoutMs: Math.max(timeoutMs, 20000), maxAttempts: 2 }).then(r => dec.decode(r.bytes)), 5000);
   }
 
   function mimeOf(headers, fb) {

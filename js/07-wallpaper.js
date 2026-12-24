@@ -1,5 +1,5 @@
 
-window.WavedWallpaper = (() => {
+window.HalcyonWallpaper = (() => {
   'use strict';
 
   // kind 'video': wallpapers/<id>/ holds 720.mp4 up to its max (a few go to 2160.mp4, which is 4K), a poster, a thumbnail and a short preview. js/36-wallpapers.js plays them.
@@ -313,7 +313,7 @@ window.WavedWallpaper = (() => {
   const startTime = performance.now();
 
   function maxDpr() {
-    const eco = window.WavedState?.get?.('stage')?.eco !== false;
+    const eco = window.HalcyonState?.get?.('stage')?.eco !== false;
     return Math.min(window.devicePixelRatio || 1, eco ? 1.0 : 1.5);
   }
 
@@ -365,7 +365,7 @@ window.WavedWallpaper = (() => {
     glRaf = requestAnimationFrame(glLoop);
     if (document.hidden || pausedByOverlay || window.__programRunning || document.body.classList.contains('has-fullscreen-win')) return;
 
-    const eco = window.WavedState?.get?.('stage')?.eco !== false;
+    const eco = window.HalcyonState?.get?.('stage')?.eco !== false;
     const minInterval = eco ? 32 : 16;
     if (now - lastDrawMs < minInterval) return;
     lastDrawMs = now;

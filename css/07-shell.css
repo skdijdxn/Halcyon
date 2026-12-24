@@ -39,9 +39,9 @@ input[type="checkbox"]:not(.ws-keep):checked { background: var(--accent); border
 [data-app-id="chat"] { --ic: 128, 104, 232; } [data-app-id="terminal"] { --ic: 62, 70, 84; } [data-app-id="files"] { --ic: 58, 134, 214; }
 [data-app-id="wavecode"] { --ic: 24, 138, 146; } [data-app-id="browser"] { --ic: 40, 114, 222; } [data-app-id="games"] { --ic: 214, 66, 88; }
 [data-app-id="music"] { --ic: 224, 72, 130; } [data-app-id="stage"] { --ic: 160, 78, 206; } [data-app-id="ich"] { --ic: 84, 98, 226; }
-[data-app-id="notes"] { --ic: 214, 148, 28; } [data-app-id="settings"] { --ic: 104, 112, 128; } [data-app-id="webapps"] { --ic: 92, 124, 148; }
+[data-app-id="notes"] { --ic: 214, 148, 28; } [data-app-id="settings"] { --ic: 104, 112, 128; }
 [data-app-id="calculator"] { --ic: 226, 114, 40; } [data-app-id="tasks"] { --ic: 46, 150, 92; } [data-app-id="clock"] { --ic: 190, 84, 48; }
-[data-app-id="paint"] { --ic: 206, 76, 158; } [data-app-id="weather"] { --ic: 40, 150, 200; } [data-app-id="exe"] { --ic: 32, 122, 196; } [data-app-id="activity"] { --ic: 92, 146, 44; }
+[data-app-id="paint"] { --ic: 206, 76, 158; } [data-app-id="weather"] { --ic: 40, 150, 200; } [data-app-id="activity"] { --ic: 92, 146, 44; }
 
 /* ---------- windows ---------- */
 .wos-window { border-color: rgba(255,255,255,.11); }
@@ -92,8 +92,8 @@ input[type="checkbox"]:not(.ws-keep):checked { background: var(--accent); border
 .dock-dot { bottom: -5px; width: 5px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.7); transition: width .18s var(--ease), background .18s; }
 .dock-item.active .dock-dot { width: 15px; background: var(--accent); }
 .dock-tooltip { bottom: calc(100% + 12px); font-weight: 500; }
-.dock-launch, .dock-add-webapp { background: rgba(255,255,255,.08); }
-.dock-item.dock-launch:hover, .dock-item.dock-add-webapp:hover { background: rgba(255,255,255,.16); }
+.dock-launch { background: rgba(255,255,255,.08); }
+.dock-item.dock-launch:hover { background: rgba(255,255,255,.16); }
 .dock-autohide:not(.dock-peek):not(.dock-idle) #dock-wrap { transform: translateY(calc(var(--dk) + 40px)); }
 .na-launch-on #dock-wrap { transform: translateY(120px); }
 
@@ -194,21 +194,13 @@ input[type="checkbox"]:not(.ws-keep):checked { background: var(--accent); border
 .na-about-el { position: relative; width: 86px; height: 86px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.22), transparent 60%), var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-mono); } .na-about-el b { font-size: 34px; font-weight: 700; } .na-about-el i, .na-about-el small { position: absolute; font-style: normal; font-size: 10.5px; font-weight: 600; } .na-about-el i { top: 8px; left: 10px; } .na-about-el small { bottom: 7px; }
 
 /* ---------- chat ---------- */
-.chat-nokey { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 12px 14px; max-width: 430px; border-radius: 13px; background: rgba(var(--accent-rgb), .1); border: 1px solid rgba(var(--accent-rgb), .28); font-size: 12.5px; text-align: left; color: var(--tx-1); } .chat-nokey .wos-btn { flex: none; }
+
 .chat-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; } .chat-ideas button { padding: 7px 13px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 12.5px; color: var(--tx-1); } .chat-ideas button:hover { background: rgba(var(--accent-rgb), .2); }
 .chat-send-btn { background: var(--accent) !important; color: var(--accent-ink) !important; }
 
 /* ---------- notes ---------- */
-.notes-app .app-sidebar { width: 236px; }
-.notes-top { display: flex; gap: 7px; padding: 10px; } .notes-top .wos-input { flex: 1; min-width: 0; } .notes-top .n-new { width: 32px; height: 32px; padding: 0; }
-.notes-page, .notes-blank { flex: 1; min-height: 0; display: flex; flex-direction: column; } .notes-blank { align-items: center; justify-content: center; gap: 14px; color: var(--tx-3); }
-.notes-page .app-toolbar { height: auto; padding: 10px 14px; gap: 6px; }
-.n-title { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 18px; font-weight: 600; color: #fff; } .n-title::placeholder { color: var(--tx-4); }
-.note-item { position: relative; text-align: left; padding: 9px 11px; } .note-item b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 16px; } .note-item > span:not(.ui-ico) { font-size: 11.5px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note-item i { font-style: normal; color: var(--tx-2); } .note-item em { font-style: normal; }
-.note-item .ui-ico { position: absolute; top: 10px; right: 9px; width: 12px; height: 12px; color: var(--accent); } .note-item.active { background: rgba(var(--accent-rgb), .16); }
+
 .notes-none, .tk-none { color: var(--tx-3); text-align: center; padding: 28px 14px; font-size: 13px; line-height: 1.6; } .tk-none .wos-btn { margin-top: 12px; }
-.note-editor { font-family: var(--font-sans); font-size: 14.5px; line-height: 1.7; padding: 12px 20px 24px; } .note-read { flex: 1; overflow-y: auto; padding: 12px 20px 24px; user-select: text; max-width: none; } .note-read .n-todo { list-style: none; margin-left: -18px; } .note-read .n-todo input { vertical-align: -3px; margin-right: 7px; }
-.notes-page .app-statusbar { justify-content: space-between; }
 
 /* ---------- calculator ---------- */
 .ca { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 14px 14px; }
@@ -267,6 +259,5 @@ input[type="checkbox"]:not(.ws-keep):checked { background: var(--accent); border
 :root[data-wp="custom"][data-glass="clear"] { --glass-bg: rgba(var(--pal-rgb), .80); --glass-bg-strong: rgba(var(--pal-rgb), .90); --glass-bar: rgba(var(--pal-rgb), .74); }
 :root[data-wp="custom"] .wallpaper-scrim { background: linear-gradient(rgba(6,5,6,.46), rgba(6,5,6,.2) 55%, rgba(6,5,6,.36)); }
 .wos-btn { white-space: nowrap; flex-shrink: 0; }
-.wa-preset-tag { white-space: nowrap; }
-.note-read .n-todo { display: flex; align-items: center; margin-left: -18px; }
+
 @media (max-width: 420px) { .tb-active-app, .tb-widget-left .tb-sep { display: none; } }

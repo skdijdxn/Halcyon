@@ -10,7 +10,7 @@ This box is a summary to help you. The numbered sections below it are the actual
   - You need to be at least 13 years old, or older where your country’s law says so.
   - What you make in Halcyon stays yours. If you have an account it is encrypted on your device before it is saved, and the owner can’t read it.
   - Lose both your password and your recovery code and nobody can get that data back.
-  - Websites, games, music and Windows programs come from other people. They have their own rules, and Halcyon doesn’t control them.
+  - Websites, games and music come from other people. They have their own rules, and Halcyon doesn’t control them.
   - Halcyon is a hobby project, provided as it is, with no promise that it will always work.
 
 
@@ -102,7 +102,9 @@ Like any web service, Google also sees your IP address and basic details of your
 
 A Chat Hub account you link is used only to sign you in to Chat Hub. What you send in Chat Hub is not covered by this encryption and follows Chat Hub’s own rules.
 
-Outside services see what you do with them. Pages you open in Halcyon’s browser travel through a relay server that you or we picked. The people running a relay can see which sites you connect to. Don’t type passwords or payment details into websites through a relay you don’t trust.
+Outside services see what you do with them. Pages you open in Halcyon’s browser travel through a relay server. By default that is one of a few free public relays run by other people, listed in Settings, or one you pick yourself. The people running a relay can see your IP address and which sites you connect to. Don’t type passwords or payment details into websites through a relay you don’t trust.
+
+What you write to Halcyon AI, and the project files you ask it about in the code editor, are sent to Surge, our AI service on Cloudflare, and from there to Groq, which runs the AI models. Surge counts how much each connection uses, to share its limit fairly. Don’t send it passwords or other private details.
 
 On a shared computer, log out when you are done. Logging out removes your account’s data from that browser.
 
@@ -118,11 +120,11 @@ We don’t knowingly keep accounts of children under 13. If you believe a child 
 
 10. THINGS MADE BY OTHERS
 
-Halcyon opens and connects to outside services when you use certain apps: websites in the browser, lists of games and the games themselves, music search, Audius, Apple’s song previews, lyrics, weather, AI chat with your own key, Chat Hub, and Windows or DOS programs you bring yourself. We don’t make, own, check or control these. They can change, stop working, contain mistakes, or have terms of their own that you need to follow.
+Halcyon opens and connects to outside services when you use certain apps: websites in the browser, lists of games and the games themselves, music search, Audius, Apple’s song previews, lyrics, weather, AI chat through Surge and Groq, public relay servers, and Chat Hub. We don’t make, own, check or control these. They can change, stop working, contain mistakes, or have terms of their own that you need to follow.
 
 Showing a link, a game or a song doesn’t mean that we recommend it or that its owner is connected with us. Whether you may play a song or a game where you live is between you and the people who own it.
 
-Names, logos and brands of others belong to them. Halcyon is not made or approved by Microsoft, Google, Apple, Audius or any other company named in it.
+Names, logos and brands of others belong to them. Halcyon is not made or approved by Google, Apple, Audius, Groq, Mercury Workshop or any other company named in it.
 
 AI answers can be wrong. Don’t rely on them for medical, legal, financial or safety decisions.
 
@@ -136,7 +138,7 @@ We will look at it promptly and remove links or features where that is right. Fi
 
 12. OPEN-SOURCE SOFTWARE
 
-Halcyon includes software made by others under open-source licenses, among them Boxedwine and DOSBox (GPL), Wine (LGPL), and the Firebase SDK (Apache License 2.0). Those licenses, and not this agreement, apply to those parts. Nothing here limits the rights they give you, including the right to copy, change and reverse engineer them. The license files and where to get the source code are in the Halcyon folder.
+Halcyon includes software made by others under open-source licenses, among them Scramjet and Epoxy by Mercury Workshop (GNU AGPL 3.0), and the Firebase SDK (Apache License 2.0). Those licenses, and not this agreement, apply to those parts. Nothing here limits the rights they give you, including the right to copy, change and reverse engineer them. The license files and where to get the source code are in the Halcyon folder.
 
 
 13. CHANGES TO HALCYON AND TO THIS AGREEMENT

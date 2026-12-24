@@ -7,11 +7,11 @@
   const GAMES_TRUFFLED_BASE = 'https://truffled.lol';
   const GAMES_UGS_BASE = 'https://cdn.jsdelivr.net/gh/gmshelf/ugs@main';
 
-  const CACHE_KEY = 'wavedos.games.cache.v3';
-  const FAV_KEY = 'wavedos.games.favs.v1';
-  const REC_KEY = 'wavedos.games.recent.v1';
-  const REAL_COVERS_KEY = 'wavedos.games.realcovers.v1';
-  const SAVE_PREFIX = 'wavedos.gsave.';
+  const CACHE_KEY = 'hal.games.cache.v3';
+  const FAV_KEY = 'hal.games.favs.v1';
+  const REC_KEY = 'hal.games.recent.v1';
+  const REAL_COVERS_KEY = 'hal.games.realcovers.v1';
+  const SAVE_PREFIX = 'hal.gsave.';
 
   const lsGet = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? fb : v; } catch { return fb; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -45,7 +45,7 @@
       coverQueue.push(async () => {
         let found = '';
         try {
-          const d = await window.WavedNet.jsonSmart('https://itunes.apple.com/search?term=' + encodeURIComponent(clean) + '&media=software&entity=software&limit=4', 4500);
+          const d = await window.HalcyonNet.jsonSmart('https://itunes.apple.com/search?term=' + encodeURIComponent(clean) + '&media=software&entity=software&limit=4', 4500);
           for (const r of (Array.isArray(d?.results) ? d.results : [])) {
             const tn = normKey(r.trackName);
             if (tn && (tn === key || tn.startsWith(key) || key.startsWith(tn))) {
@@ -71,12 +71,12 @@
   }
 
   async function loadViaWispBlob(url) {
-    if (!url || !window.WavedNet?.hasWisp?.()) return '';
+    if (!url || !window.HalcyonNet?.hasWisp?.()) return '';
     if (coverBlobCache.has(url)) return coverBlobCache.get(url);
     try {
-      const r = await window.WavedNet.wisp(url, { lane: 'ui', timeoutMs: 8500 });
+      const r = await window.HalcyonNet.wisp(url, { lane: 'ui', timeoutMs: 8500 });
       if (r?.bytes?.length) {
-        const mime = window.WavedNet.mimeOf(r.headers, 'image/png');
+        const mime = window.HalcyonNet.mimeOf(r.headers, 'image/png');
         if (!/^text\/html/i.test(mime)) {
           const bUrl = URL.createObjectURL(new Blob([r.bytes], { type: mime }));
           coverBlobCache.set(url, bUrl);
@@ -240,11 +240,11 @@
   let mergedAll = mergeAll(bySource);
   let loadedOnce = mergedAll.length > 0;
 
-  async function fetchCatalog(force = false) {
+  async function fetchCatalog(force = false, part = null) {
     const qs = force ? '?t=' + Date.now() : '';
     const fetchTruffled = async () => {
       for (const ep of [GAMES_TRUFFLED_BASE + '/js/json/g.json' + qs, GAMES_TRUFFLED_BASE + '/games.json' + qs]) {
-        const d = await window.WavedNet.jsonSmart(ep, 6000);
+        const d = await window.HalcyonNet.jsonSmart(ep, 6000);
         const arr = Array.isArray(d) ? d : (Array.isArray(d?.games) ? d.games : []);
         if (arr.length) return arr;
       }
@@ -256,7 +256,7 @@
         'https://cdn.jsdelivr.net/gh/freebuisness/assets@latest/zones.json' + qs,
         'https://raw.githubusercontent.com/freebuisness/assets/main/zones.json' + qs
       ]) {
-        const d = await window.WavedNet.jsonSmart(u, 6000);
+        const d = await window.HalcyonNet.jsonSmart(u, 6000);
         if (Array.isArray(d) && d.length) return d;
       }
       return [];
@@ -267,14 +267,16 @@
         'https://raw.githubusercontent.com/gmshelf/ugs/main/ugs.json' + qs,
         'https://cdn.jsdelivr.net/gh/gmshelf/ugs@latest/ugs.json' + qs
       ]) {
-        const d = await window.WavedNet.jsonSmart(u, 11000);
+        const d = await window.HalcyonNet.jsonSmart(u, 11000);
         const arr = Array.isArray(d) ? d : (Array.isArray(d?.games) ? d.games : []);
         if (arr.length) return arr;
       }
       return [];
     };
 
-    const [trf, gn, ugs] = await Promise.all([fetchTruffled(), fetchGn(), fetchUgs()]);
+    // the first list to arrive is shown right away when there's nothing yet; one slow or blocked source no longer holds the rest up
+    const got = [[], [], []], early = i => l => { got[i] = l; if (!l.length || loadedOnce || !part) return l; const b = buildSources(...got), m = mergeAll(b); if (m.length > mergedAll.length) { bySource = b; mergedAll = m; part(); } return l; };
+    const [trf, gn, ugs] = await Promise.all([fetchTruffled().then(early(0)), fetchGn().then(early(1)), fetchUgs().then(early(2))]);
     const built = buildSources(trf, gn, ugs);
     const all = mergeAll(built);
     if (all.length) {
@@ -286,52 +288,47 @@
     return { bySource, mergedAll };
   }
 
-  window.WavedWM.registerApp({
+  // The lists don't say what kind of game each one is, so it's worked out from the name. A game can be in more than one, or in none.
+  const KINDS = [
+    ['racing', 'Racing and driving', /\b(rac(e|er|ing)|drift\w*|car|cars|kart|moto\w*|bike|biker|truck|traffic|driv\w+|parking|rally|highway|slope|road|nitro|asphalt|taxi|bus|madalin|burnout|wheelie|speed)\b/i],
+    ['action', 'Action and shooting', /\b(gun\w*|shoot\w*|shot|sniper|war|wars|battle\w*|strike|combat|army|tank\w*|zombie\w*|kill\w*|bullet|weapon|doom|fps|krunker|arena|attack|assassin|ninja|sword\w*|hero\w*|raid|commando|soldier|superhot|half.?life|quake|duke|gladi\w+|boxhead|bowmasters|archer\w*)\b/i],
+    ['sports', 'Sports', /\b(soccer|football|basket\w*|dunk\w*|golf|tennis|baseball|hockey|bowling|pool|billiard\w*|box(ing|ers?)|wrestl\w*|skat\w+|ski\w*|snowboard\w*|cricket|volley\w*|sport\w*|fifa|nba|retro bowl|madden|penalty|goal|stadium|ping pong|surf\w*|fishing)\b/i],
+    ['puzzle', 'Puzzle and thinking', /\b(puzzle\w*|block\w*|2048|1024|tetris|sudoku|wordle|word\w*|match|merge|chess|checkers|mahjong|solitaire|sort|maze|brain|logic|quiz|jigsaw|bloxorz|minesweeper|connect|sokoban|portal|factory balls|unblock|cut the rope|water|color|colou?r|little alchemy|escape|scratch|crossword|sugar)\b/i],
+    ['platform', 'Jump and run', /\b(jump\w*|run|runner|running|ovo|vex|dash|platform\w*|mario|sonic|kirby|celeste|meat boy|fireboy|watergirl|climb\w*|parkour|doodle|temple|subway|jetpack|stick\w*|hook|bounce\w*|swing\w*|bob the robber|geometry|ball|wall|getting over it|fancy pants|hollow|dino\w*|hill)\b/i],
+    ['idle', 'Clickers and tycoons', /\b(idle|click\w*|cookie|tycoon|incremental|miner|mining|capitalist|simulator|farm\w*|empire|factory|business|shop|store|restaurant|papa'?s|cafe|burger|pizz\w+|diner|baker\w*|kitty|grass|swarm)\b/i],
+    ['scary', 'Scary', /\b(horror|scary|fnaf|five nights|freddy\w*|granny|backrooms?|slender|creepy|haunt\w*|ghost\w*|poppy|baldi\w*|nightmare|evil|dead|dark\w*|bendy|hello neighbou?r|amanda|sprunki\w*|exe)\b/i],
+    ['friends', 'With other people', /\b(io|multiplayer|2 player|two player|1v1|online|party|friends|versus|vs|among us|smash karts|shell shockers|agar|slither|paper|skribbl|gartic|uno|duel\w*|bonk|gang beasts|rooftop snipers)\b|\.io\b/i],
+    ['music', 'Music and rhythm', /\b(friday night|fnf|funkin\w*|music|rhythm|piano|osu|beat\w*|song|incredibox|sprunki\w*|guitar|dance|dj|a dance of|tiles)\b/i],
+    ['classic', 'Classics', /\b(pokemon|pok\u00e9mon|zelda|mario|sonic|pac.?man|space invaders|asteroids|snake|pong|breakout|arkanoid|kirby|metroid|doom|donkey|galaga|frogger|street fighter|mega ?man|castlevania|final fantasy|earthbound|contra|bomberman|crossy|flappy|happy wheels|bloons|btd\d?|run 3|fancy pants|henry stickmin|stick rpg)\b/i]
+  ];
+  // names people look for first; only the ones the lists really have are shown
+  const KNOWN = ['Slope', 'Retro Bowl', 'Cookie Clicker', '1v1.LOL', 'Subway Surfers', 'Minecraft', 'Eaglercraft', 'Geometry Dash', 'Friday Night Funkin', 'OvO', 'Drift Hunters', 'Basket Random', 'Bloons TD 5', 'Temple Run 2', 'Block Blast', 'Smash Karts', 'Run 3', 'Among Us', 'Jetpack Joyride', 'Sprunki', '2048', 'Crossy Road', 'Bowmasters', 'Vex 7', 'Moto X3M', 'Snow Rider 3D', 'Paper.io 2', 'Stickman Hook', 'Tunnel Rush', 'Basketball Stars', 'Monkey Mart', 'Gladihoppers', 'Happy Wheels', 'Papas Freezeria', 'Hill Climb Racing', 'Flappy Bird', 'Getting Over It', 'Rooftop Snipers', 'Cut the Rope', 'Fireboy and Watergirl'];
+
+  window.HalcyonWM.registerApp({
     id: 'games',
     name: 'Games',
     short: 'Games',
     title: 'Games',
-    width: 1080,
-    height: 680,
+    width: 1160,
+    height: 720,
     mount(container, win) {
-      const I = window.WavedIcons;
-      let activeSrc = 'all';
-      let activeFilter = 'all';
+      const I = window.HalcyonIcons;
+      let activeSrc = 'all', view = 'home', sort = 'list';
       let favs = lsGet(FAV_KEY, []);
       let recents = lsGet(REC_KEY, []);
+      const SIDE = [['home', 'Home', I.ui('home')], ['all', 'All games', I.ui('grid')], ['saved', 'Saved', I.ui('bookmark')], ['recent', 'Played lately', I.ui('clock')], ['ports', 'Ports', I.ui('screen')]];
 
-      container.innerHTML = `
-        <div class="games-wrap">
-          <div class="app-toolbar g-browse-bar" style="flex-wrap:wrap;">
-            <input type="text" class="wos-input g-search" style="flex:1;min-width:180px;height:30px;" placeholder="Search games" autocomplete="off" spellcheck="false" />
-            <div class="set-seg g-src-seg">
-              <button type="button" data-src="all" class="active">All</button>
-              <button type="button" data-src="gn">GN-Math</button>
-              <button type="button" data-src="truffled">Truffled</button>
-              <button type="button" data-src="ugs">UGS</button>
-            </div>
-            <div class="set-seg g-flt-seg">
-              <button type="button" data-flt="all" class="active">All</button>
-              <button type="button" data-flt="webports">Webports</button>
-              <button type="button" data-flt="recent">Saved</button>
-            </div>
-            <button type="button" class="wos-btn g-rand" style="height:29px;">Random</button>
-            <button type="button" class="wos-btn g-refresh" style="width:30px;height:29px;padding:0;" title="Refresh">${I.ui('reload')}</button>
-            <span class="dim mono g-count" style="font-size:11px;"></span>
-          </div>
-          <div class="games-grid"></div>
-          <div class="g-player" hidden>
-            <div class="app-toolbar">
-              <button type="button" class="wos-btn g-back-btn" style="height:28px;">${I.ui('back')}<span>Catalog</span></button>
-              <span class="g-playing-title" style="flex:1;font-size:13px;font-weight:500;"></span>
-              <button type="button" class="wos-btn g-fs-btn" style="height:28px;">Fullscreen</button>
-              <button type="button" class="wos-btn g-pop-btn" style="height:28px;">${I.ui('ext')}<span>New Tab</span></button>
-            </div>
-            <div class="g-stage"></div>
-          </div>
-        </div>
-      `;
+      container.innerHTML = `<div class="gx">
+        <aside class="gx-side"><nav>${SIDE.map(([v, n, i]) => `<button type="button" data-v="${v}">${i}<span>${n}</span><small></small></button>`).join('')}</nav><h4>Categories</h4><nav class="gx-kinds">${KINDS.map(([v, n]) => `<button type="button" data-v="${v}"><span>${n}</span><small></small></button>`).join('')}</nav></aside>
+        <section class="gx-main">
+          <div class="gx-bar g-browse-bar"><label class="fx-find">${I.ui('search')}<input type="search" class="g-search" placeholder="Search every game" autocomplete="off" spellcheck="false" aria-label="Search games"></label><button type="button" class="wos-btn g-rand">${I.ui('dice')}<span>Surprise me</span></button><button type="button" class="ib g-refresh" title="Refresh the list" aria-label="Refresh the list">${I.ui('reload')}</button></div>
+          <div class="gx-home"></div>
+          <div class="gx-all" hidden><header><h2></h2><span class="g-count"></span><button type="button" class="wos-btn gx-src">${I.ui('sliders')}<span></span></button><button type="button" class="wos-btn gx-sort">${I.ui('sort')}<span></span></button></header><div class="games-grid"></div></div>
+          <div class="g-player" hidden><div class="gx-bar"><button type="button" class="wos-btn g-back-btn">${I.ui('back')}<span>All games</span></button><b class="g-playing-title"></b><button type="button" class="wos-btn g-fs-btn">${I.ui('fullscreen')}<span>Full screen</span></button><button type="button" class="wos-btn g-pop-btn">${I.ui('ext')}<span>New tab</span></button></div><div class="g-stage"></div></div>
+        </section>
+      </div>`;
 
+      const homeEl = container.querySelector('.gx-home'), allEl = container.querySelector('.gx-all'), titleEl = allEl.querySelector('h2'), srcBtn = container.querySelector('.gx-src'), sortBtn = container.querySelector('.gx-sort');
       const browseBar = container.querySelector('.g-browse-bar');
       const gridEl = container.querySelector('.games-grid');
       const searchEl = container.querySelector('.g-search');
@@ -343,7 +340,7 @@
 
       const recordRecent = id => {
         recents = [id, ...recents.filter(x => x !== id)].slice(0, 40);
-        lsSet(REC_KEY, recents);
+        lsSet(REC_KEY, recents); if (view === 'home' || view === 'recent') setTimeout(() => renderGrid(false), 600);
       };
 
       const toggleFav = id => {
@@ -352,42 +349,31 @@
         lsSet(FAV_KEY, favs);
       };
 
+      let kindOf = null;   // kind -> its games, made once per list
+      const byId = () => { const map = new Map(); for (const g of [...mergedAll, ...(bySource.gn || []), ...(bySource.truffled || []), ...(bySource.ugs || [])]) if (!map.has(g.id)) map.set(g.id, g); return map; };
+      const pickIds = ids => { const map = byId(); return ids.map(id => map.get(id)).filter(Boolean); };
+      const kinds = () => kindOf ||= Object.fromEntries(KINDS.map(([k, , re]) => [k, mergedAll.filter(g => re.test(g.name))]));
+      const isPort = g => g.isWebport || /webport|\bport\b/i.test(g.name);
+      const SRC = { all: 'Every source', gn: 'GN-Math', truffled: 'Truffled', ugs: 'UGS' }, SORT = { list: 'Usual order', az: 'A to Z', za: 'Z to A' };
       function getFilteredPool() {
-        const base = activeSrc === 'all' ? mergedAll : (bySource[activeSrc] || []);
-        let pool = base;
-        if (activeFilter === 'webports') {
-          pool = base.filter(g => g.isWebport || /webport|\bport\b/i.test(g.name));
-        } else if (activeFilter === 'recent') {
-          const map = new Map();
-          [...mergedAll, ...(bySource.gn || []), ...(bySource.truffled || []), ...(bySource.ugs || [])].forEach(g => map.set(g.id, g));
-          const ids = [...new Set([...favs, ...recents])];
-          pool = ids.map(id => map.get(id)).filter(Boolean);
-        }
-        const q = searchEl.value.trim().toLowerCase();
-        return q ? pool.filter(g => g.name.toLowerCase().includes(q)) : pool;
+        const base = activeSrc === 'all' ? mergedAll : (bySource[activeSrc] || []), q = searchEl.value.trim().toLowerCase();
+        let pool = q || view === 'home' || view === 'all' ? base : view === 'saved' ? pickIds(favs) : view === 'recent' ? pickIds(recents) : view === 'ports' ? base.filter(isPort) : activeSrc === 'all' ? kinds()[view] : base.filter(g => KINDS.find(k => k[0] === view)[2].test(g.name));
+        if (q) { const words = q.split(/\s+/); pool = pool.filter(g => { const n = g.name.toLowerCase(); return words.every(w => n.includes(w)); }).sort((a, b) => b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)); }
+        else if (sort !== 'list') pool = pool.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) * (sort === 'az' ? 1 : -1));
+        return pool;
       }
-
       function updateSourceCounts() {
-        const names = { all: 'All', gn: 'GN-Math', truffled: 'Truffled', ugs: 'UGS' };
-        const cnts = {
-          all: mergedAll.length,
-          gn: (bySource.gn || []).length,
-          truffled: (bySource.truffled || []).length,
-          ugs: (bySource.ugs || []).length
-        };
-        container.querySelectorAll('.g-src-seg button').forEach(b => {
-          const k = b.dataset.src;
-          b.classList.toggle('active', k === activeSrc);
-          b.textContent = cnts[k] ? `${names[k]} (${cnts[k]})` : names[k];
-        });
+        const n = { all: mergedAll.length, saved: favs.length, recent: recents.length, ports: mergedAll.filter(isPort).length, ...Object.fromEntries(Object.entries(kinds()).map(([k, l]) => [k, l.length])) }, q = searchEl.value.trim();
+        container.querySelectorAll('.gx-side [data-v]').forEach(b => { const on = !q && b.dataset.v === view; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); b.querySelector('small').textContent = n[b.dataset.v] ? n[b.dataset.v].toLocaleString() : ''; });
+        srcBtn.lastElementChild.textContent = SRC[activeSrc]; sortBtn.lastElementChild.textContent = SORT[sort];
       }
 
       function showCatalog() {
         stageEl.innerHTML = '';
         playerEl.hidden = true;
         browseBar.hidden = false;
-        gridEl.hidden = false;
         win.setTitle('Games');
+        renderGrid(false);
       }
 
       function findAlt(game, tried) {
@@ -408,8 +394,8 @@
         const targetUrl = resolveAsset(game.url);
         const coverUrl = resolveAsset(game.cover);
 
-        if (window.WavedWM?.getApp?.('browser')) {
-          window.WavedWM.open('browser', {
+        if (window.HalcyonWM?.getApp?.('browser')) {
+          window.HalcyonWM.open('browser', {
             game: {
               id: game.id,
               name: game.name,
@@ -423,9 +409,9 @@
         }
 
         browseBar.hidden = true;
-        gridEl.hidden = true;
+        homeEl.hidden = allEl.hidden = true;
         playerEl.hidden = false;
-        playTitle.textContent = `${game.name} · ${game.src || ''}`;
+        playTitle.textContent = game.name;
         win.setTitle(game.name);
         stageEl.innerHTML = `<div class="dim mono">Loading ${game.name}…</div>`;
 
@@ -438,11 +424,11 @@
 
         const useProxy = Boolean(game.inPlayer || (/^https?:/i.test(targetUrl) && !/cdn\.jsdelivr\.net/i.test(targetUrl)));
 
-        if (useProxy && window.__wavedStandalone && typeof window.__wavedStandalone.render === 'function') {
+        if (useProxy && window.__halcyonStandalone && typeof window.__halcyonStandalone.render === 'function') {
           stageEl.innerHTML = '';
           stageEl.appendChild(iframe);
           try {
-            await window.__wavedStandalone.render(iframe, targetUrl, false);
+            await window.__halcyonStandalone.render(iframe, targetUrl, false);
             return;
           } catch {
             const alt = findAlt(game, tried);
@@ -455,9 +441,9 @@
           let rawHtml = '';
           const rawMirror = jsdelivrToRaw(targetUrl);
           try {
-            rawHtml = await window.WavedNet.textSmart(targetUrl, 12000);
+            rawHtml = await window.HalcyonNet.textSmart(targetUrl, 12000);
           } catch {
-            if (rawMirror) rawHtml = await window.WavedNet.textSmart(rawMirror, 12000);
+            if (rawMirror) rawHtml = await window.HalcyonNet.textSmart(rawMirror, 12000);
             else throw new Error('fetch failed');
           }
           if (!rawHtml || rawHtml.trim().length < 24) throw new Error('empty game html');
@@ -470,10 +456,10 @@
         } catch {
           const alt = findAlt(game, tried);
           if (alt) return launchGame(alt, tried);
-          if (window.__wavedStandalone && typeof window.__wavedStandalone.render === 'function') {
+          if (window.__halcyonStandalone && typeof window.__halcyonStandalone.render === 'function') {
             stageEl.innerHTML = '';
             stageEl.appendChild(iframe);
-            try { await window.__wavedStandalone.render(iframe, targetUrl, false); return; } catch { }
+            try { await window.__halcyonStandalone.render(iframe, targetUrl, false); return; } catch { }
           }
           stageEl.innerHTML = '';
           iframe.setAttribute('sandbox', GAME_BOX);
@@ -507,7 +493,7 @@
             img.src = url;
             return;
           }
-          if (!triedWisp && covUrl && window.WavedNet?.hasWisp?.()) {
+          if (!triedWisp && covUrl && window.HalcyonNet?.hasWisp?.()) {
             triedWisp = true;
             const bUrl = await loadViaWispBlob(covUrl);
             if (bUrl) { img.src = bUrl; return; }
@@ -575,25 +561,43 @@
 
       function makeCard(g) {
         const card = document.createElement('button'); card.type = 'button'; card.className = 'g-card'; card.title = g.name;
+        let h = 7; for (const c of g.name) h = (h * 31 + c.codePointAt(0)) % 360; card.style.setProperty('--h', h);
         const isFav = favs.includes(g.id), initials = String(g.name || 'G').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'G';
         card.innerHTML = `<span class="g-thumb"><span class="g-monogram"></span><span class="g-fav-btn ${isFav ? 'on' : ''}" role="button" tabindex="0" title="${isFav ? 'Remove from Saved' : 'Save game'}" aria-label="${isFav ? 'Remove from Saved' : 'Save game'}">${I.ui(isFav ? 'bookmarkFill' : 'bookmark')}</span></span><span class="g-name"></span>`;
         card.querySelector('.g-monogram').textContent = initials; card.querySelector('.g-name').textContent = g.name;
         const img = document.createElement('img'); img.decoding = 'async'; img.alt = ''; img.referrerPolicy = 'no-referrer';
         card.querySelector('.g-thumb').appendChild(img);
         attachCover(img, resolveAsset(g.cover), g);
-        const fav = card.querySelector('.g-fav-btn'), flip = e => { e.stopPropagation(); e.preventDefault(); toggleFav(g.id); if (activeFilter === 'recent') return renderGrid(false); const on = favs.includes(g.id); fav.classList.toggle('on', on); fav.innerHTML = I.ui(on ? 'bookmarkFill' : 'bookmark'); fav.title = on ? 'Remove from Saved' : 'Save game'; };
+        const fav = card.querySelector('.g-fav-btn'), flip = e => { e.stopPropagation(); e.preventDefault(); toggleFav(g.id); if (view === 'saved' || view === 'home') return renderGrid(false); const on = favs.includes(g.id); fav.classList.toggle('on', on); fav.innerHTML = I.ui(on ? 'bookmarkFill' : 'bookmark'); fav.title = on ? 'Remove from Saved' : 'Save game'; };
         fav.addEventListener('click', flip); fav.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') flip(e); });
         card.addEventListener('click', () => launchGame(g));
         return card;
       }
+      // Home: a few rows to start from
+      function row(title, list, go, big) {
+        const s = document.createElement('section'), h = document.createElement('header'), r = document.createElement('div'); s.className = big ? 'big' : ''; r.className = 'gx-row'; h.innerHTML = '<h3></h3>'; h.firstChild.textContent = title;
+        if (go) { const b = document.createElement('button'); b.type = 'button'; b.className = 'gx-more'; b.innerHTML = `See all${I.ui('chevron')}`; b.onclick = () => goTo(go); h.append(b); }
+        for (const d of [-1, 1]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.innerHTML = I.ui(d < 0 ? 'back' : 'fwd'); b.setAttribute('aria-label', d < 0 ? 'Back' : 'More'); b.onclick = () => r.scrollBy({ left: d * r.clientWidth * .85, behavior: 'smooth' }); h.append(b); }
+        r.append(...list.slice(0, 18).map(g => makeCard(g))); s.append(h, r); return s;
+      }
+      let homeKey = '';
+      function drawHome() {
+        const key = [mergedAll.length, favs.join(), recents.join()].join('|'); if (key === homeKey && homeEl.childElementCount) return; homeKey = key; const y = homeEl.scrollTop;
+        if (!mergedAll.length) { homeEl.innerHTML = `<div class="g-none">${loadedOnce ? 'Couldn\u2019t load the games. Check your connection, then press refresh.' : 'Loading games\u2026'}</div>`; return; }
+        const names = new Map(mergedAll.map(g => [normLoose(g.name), g])), top = [...new Set(KNOWN.map(n => names.get(normLoose(n))).filter(Boolean))], k = kinds(), out = [], last = pickIds(recents), saved = pickIds(favs);
+        if (last.length) out.push(row('Jump back in', last, 'recent', true)); if (saved.length) out.push(row('Saved', saved, 'saved')); if (top.length > 3) out.push(row('Good places to start', top, '', !last.length));
+        for (const [id, name] of KINDS) if (k[id].length > 5) out.push(row(name, k[id], id)); homeEl.replaceChildren(...out); homeEl.scrollTop = y;
+      }
+      function goTo(v) { view = v; searchEl.value = ''; renderGrid(true); }
       function renderGrid(toTop = true) {
-        updateSourceCounts();
-        pool = getFilteredPool();
-        countEl.textContent = pool.length ? `${pool.length.toLocaleString()} games` : '';
+        updateSourceCounts(); const q = searchEl.value.trim(), home = view === 'home' && !q; homeEl.hidden = !home; allEl.hidden = home;
         for (const i of [...live.keys()]) drop(i);
+        if (home) { pool = []; drawHome(); if (toTop) homeEl.scrollTop = 0; return; }
+        pool = getFilteredPool(); titleEl.textContent = q ? 'Search' : [...SIDE, ...KINDS].find(x => x[0] === view)?.[1] || 'Games';
+        countEl.textContent = pool.length ? `${pool.length.toLocaleString()} game${pool.length === 1 ? '' : 's'}` : '';
         gridEl.innerHTML = '';
         if (!pool.length) {
-          gridEl.innerHTML = `<div class="dim g-none">${loadedOnce ? 'No games match that. Try another word or filter.' : 'Loading games\u2026'}</div>`;
+          gridEl.innerHTML = `<div class="g-none">${!loadedOnce ? 'Loading games\u2026' : q ? 'No games match that. Try fewer letters.' : view === 'saved' ? 'Press the bookmark on any game to keep it here.' : view === 'recent' ? 'Games you play show up here.' : 'Nothing here from this source.'}</div>`;
           return;
         }
         gridEl.appendChild(space);
@@ -607,36 +611,20 @@
         if (f && f.requestFullscreen) f.requestFullscreen().catch(() => { });
       });
       container.querySelector('.g-rand').addEventListener('click', () => {
-        const pool = getFilteredPool();
+        const pool = view === 'home' ? mergedAll : getFilteredPool();
         if (pool.length) launchGame(pool[Math.floor(Math.random() * pool.length)]);
       });
-      container.querySelector('.g-refresh').addEventListener('click', () => {
-        countEl.textContent = '…';
-        fetchCatalog(true).then(() => renderGrid(true));
-      });
-      container.querySelectorAll('.g-src-seg button').forEach(b => {
-        b.addEventListener('click', () => {
-          activeSrc = b.dataset.src;
-          if (activeFilter === 'webports') {
-            activeFilter = 'all';
-            container.querySelectorAll('.g-flt-seg button').forEach(x => x.classList.toggle('active', x.dataset.flt === 'all'));
-          }
-          renderGrid(true);
-        });
-      });
-      container.querySelectorAll('.g-flt-seg button').forEach(b => {
-        b.addEventListener('click', () => {
-          activeFilter = b.dataset.flt;
-          container.querySelectorAll('.g-flt-seg button').forEach(x => x.classList.toggle('active', x === b));
-          renderGrid(true);
-        });
-      });
+      container.querySelector('.g-refresh').addEventListener('click', async e => { const b = e.currentTarget; b.classList.add('spin'); await fetchCatalog(true).catch(() => { }); kindOf = null; homeKey = ''; b.classList.remove('spin'); if (container.isConnected) renderGrid(false); });
+      container.querySelectorAll('.gx-side [data-v]').forEach(b => b.addEventListener('click', () => goTo(b.dataset.v)));
+      const under = (el, items) => { const q = el.getBoundingClientRect(); window.HalcyonMenu.open(items, q.right - 236, q.bottom + 6); };
+      srcBtn.addEventListener('click', () => under(srcBtn, Object.entries(SRC).map(([k, n]) => ({ label: `${n} (${(k === 'all' ? mergedAll : bySource[k] || []).length.toLocaleString()})`, checked: activeSrc === k, action: () => { activeSrc = k; renderGrid(true); } }))));
+      sortBtn.addEventListener('click', () => under(sortBtn, Object.entries(SORT).map(([k, n]) => ({ label: n, checked: sort === k, action: () => { sort = k; renderGrid(true); } }))));
       let sTimer = 0;
-      searchEl.addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(() => renderGrid(true), 90); });
+      searchEl.addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(() => renderGrid(true), 110); });
 
       renderGrid(true);
       const had = mergedAll.length;
-      fetchCatalog(false).then(() => { if (container.isConnected && mergedAll.length !== had) renderGrid(false); else updateSourceCounts(); });
+      fetchCatalog(false, () => { if (container.isConnected) { kindOf = null; homeKey = ''; renderGrid(false); } }).catch(() => { }).then(() => { loadedOnce = true; if (!container.isConnected) return; if (mergedAll.length !== had || !had) { kindOf = null; homeKey = ''; renderGrid(false); } else updateSourceCounts(); });
       return { cleanup() { sizer.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(gliding); } };
     }
   });

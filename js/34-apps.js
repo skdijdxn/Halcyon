@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const S = window.HalcyonShell, { Tasks, Timers, store, uid, dayKey, mmss, calc, fmtNum, fmtBytes, lsBytes, esc } = S;
-  const ST = window.WavedState, WM = window.WavedWM, ui = n => window.WavedIcons.ui(n);
+  const ST = window.HalcyonState, WM = window.HalcyonWM, ui = n => window.HalcyonIcons.ui(n);
   const reg = d => WM.registerApp({ short: d.name, title: d.name, ...d });
   const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); };
 
@@ -18,7 +18,7 @@
         ['!', 'n!'], ['0', '0', 'n'], ['.', '.', 'n'], ['%', '%', 'n'], ['+', '+', 'op']];
       box.innerHTML = `<div class="ca"><div class="ca-log" aria-label="History"></div><input class="ca-in" type="text" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Expression" placeholder="0"><output class="ca-out"></output><div class="ca-keys">${KEYS.map(([v, l, c]) => `<button type="button" data-k="${v}" class="${c || 'fn'}">${l}</button>`).join('')}<button type="button" data-k="=" class="eq">=</button></div></div>`;
       const inp = box.querySelector('.ca-in'), out = box.querySelector('.ca-out'), log = box.querySelector('.ca-log');
-      let deg = store.get('wavedos.calc.deg', true), hist = store.get('wavedos.calc.v1', []), fresh = false;
+      let deg = store.get('hal.calc.deg', true), hist = store.get('hal.calc.v1', []), fresh = false;
       const degB = box.querySelector('[data-k="deg"]');
       const sync = () => { degB.textContent = deg ? 'Deg' : 'Rad'; out.classList.remove('err'); try { out.textContent = inp.value && !/^[\d.,]+$/.test(inp.value) ? '= ' + fmtNum(calc(inp.value, { deg })) : ''; } catch { out.textContent = ''; } };
       const drawLog = () => { log.innerHTML = hist.map((h, i) => `<button type="button" data-h="${i}" title="Use this answer"><span>${esc(h[0])}</span><b>${esc(h[1])}</b></button>`).join(''); log.scrollTop = log.scrollHeight; };
@@ -29,14 +29,14 @@
       };
       const equals = () => {
         if (!inp.value.trim()) return;
-        try { const v = fmtNum(calc(inp.value, { deg })); hist = [...hist, [inp.value, v]].slice(-40); store.set('wavedos.calc.v1', hist); inp.value = v.replace(/,/g, ''); fresh = true; drawLog(); sync(); }
+        try { const v = fmtNum(calc(inp.value, { deg })); hist = [...hist, [inp.value, v]].slice(-40); store.set('hal.calc.v1', hist); inp.value = v.replace(/,/g, ''); fresh = true; drawLog(); sync(); }
         catch (e) { out.textContent = e.message; out.classList.add('err'); }
       };
       const press = k => {
         if (k === '=') equals();
-        else if (k === 'C') { if (!inp.value) { hist = []; store.set('wavedos.calc.v1', hist); drawLog(); } inp.value = ''; fresh = false; sync(); }
+        else if (k === 'C') { if (!inp.value) { hist = []; store.set('hal.calc.v1', hist); drawLog(); } inp.value = ''; fresh = false; sync(); }
         else if (k === 'back') { const a = inp.selectionStart, b = inp.selectionEnd; if (a !== b) inp.setRangeText('', a, b, 'end'); else if (a > 0) { const m = /(?:[a-z]+\(|√\(|.)$/.exec(inp.value.slice(0, a)); inp.setRangeText('', a - m[0].length, a, 'end'); } fresh = false; sync(); }
-        else if (k === 'deg') { deg = !deg; store.set('wavedos.calc.deg', deg); sync(); }
+        else if (k === 'deg') { deg = !deg; store.set('hal.calc.deg', deg); sync(); }
         else put(k);
         inp.focus();
       };
@@ -80,7 +80,7 @@
       box.querySelector('.tk-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; draw(); } });
       box.querySelector('.tk-foot button').addEventListener('click', () => { const before = Tasks.all(); Tasks.save(before.filter(t => !t.done)); ST.toast('Cleared finished tasks', { duration: 5000, action: { label: 'Undo', run: () => Tasks.save([...Tasks.all(), ...before.filter(t => t.done)]) } }); });
       list.addEventListener('click', e => { const r = e.target.closest('[data-task]'); if (!r) return; const id = r.dataset.task, t = Tasks.all().find(x => x.id === id); if (!t) return; if (e.target.closest('.tk-check')) Tasks.patch(id, { done: !t.done }); else if (e.target.closest('.tk-star')) Tasks.patch(id, { star: !t.star }); else if (e.target.closest('.tk-del')) Tasks.remove(id); });
-      list.addEventListener('dblclick', async e => { const r = e.target.closest('.tk-text')?.closest('[data-task]'); if (!r) return; const t = Tasks.all().find(x => x.id === r.dataset.task), v = await window.WavedDialog.prompt({ title: 'Edit task', value: t.text, okText: 'Save' }); if (v?.trim()) Tasks.patch(t.id, { text: v.trim().slice(0, 400) }); });
+      list.addEventListener('dblclick', async e => { const r = e.target.closest('.tk-text')?.closest('[data-task]'); if (!r) return; const t = Tasks.all().find(x => x.id === r.dataset.task), v = await window.HalcyonDialog.prompt({ title: 'Edit task', value: t.text, okText: 'Save' }); if (v?.trim()) Tasks.patch(t.id, { text: v.trim().slice(0, 400) }); });
       const off = ST.on('tasks:change', draw);
       draw(); setTimeout(() => text.focus(), 60);
       return { cleanup: off };
@@ -98,13 +98,13 @@
       const body = box.querySelector('.ck-body');
       const el = () => sw.base + (sw.at ? performance.now() - sw.at : 0);
       const fmt = ms => { const c = Math.floor(ms / 10), h = Math.floor(c / 360000); return (h ? h + ':' : '') + `${String(Math.floor(c / 6000) % 60).padStart(2, '0')}:${String(Math.floor(c / 100) % 60).padStart(2, '0')}<i>.${String(c % 100).padStart(2, '0')}</i>`; };
-      const cities = () => store.get('wavedos.cities.v1', ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Tokyo']);
+      const cities = () => store.get('hal.cities.v1', ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Tokyo']);
       function draw() {
         box.querySelectorAll('.ck-tabs button').forEach(b => b.classList.toggle('active', b.dataset.v === tab));
         if (tab === 'world') {
           const have = cities();
           body.innerHTML = `<div class="ck-now"><span></span><small></small></div><div class="ck-list">${have.map(z => { const c = CITIES.find(x => x[1] === z); return c ? `<div class="ck-row" data-z="${z}"><div><b>${c[0]}</b><small></small></div><span class="ck-t"></span><button type="button" class="tk-del" aria-label="Remove ${c[0]}">${ui('close')}</button></div>` : ''; }).join('')}</div><select class="chat-select ck-add" aria-label="Add a city"><option value="">Add a city</option>${CITIES.filter(c => !have.includes(c[1])).map(c => `<option value="${c[1]}">${c[0]}</option>`).join('')}</select>`;
-          body.querySelector('.ck-add').addEventListener('change', e => { if (e.target.value) { store.set('wavedos.cities.v1', [...have, e.target.value]); draw(); } });
+          body.querySelector('.ck-add').addEventListener('change', e => { if (e.target.value) { store.set('hal.cities.v1', [...have, e.target.value]); draw(); } });
         } else if (tab === 'alarm') {
           const D = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
           body.innerHTML = `<form class="ck-form"><input type="time" class="wos-input" required aria-label="Time"><input type="text" class="wos-input" placeholder="Label" maxlength="60" aria-label="Label"><button type="submit" class="wos-btn wos-btn-primary">Add</button></form><div class="ck-list">${Timers.alarms().map(a => `<div class="ck-row set-row" data-a="${esc(a.id)}"><div><b class="ck-at">${esc(a.time)}</b><small>${esc(a.label || 'Alarm')}</small><span class="ck-days">${D.map((d, i) => `<button type="button" data-d="${i}" class="${a.days?.includes(i) ? 'on' : ''}">${d}</button>`).join('')}</span></div><button type="button" class="wos-btn ck-on">${a.on ? 'On' : 'Off'}</button><button type="button" class="tk-del" aria-label="Delete alarm">${ui('trash')}</button></div>`).join('') || '<div class="tk-none">No alarms.</div>'}</div><p class="set-sub">Alarms and timers ring while Halcyon is open in a tab. Pick days to repeat one.</p>`;
@@ -138,7 +138,7 @@
       body.addEventListener('click', e => {
         const z = e.target.closest('[data-z]'), a = e.target.closest('[data-a]'), t = e.target.closest('[data-t]'), s = e.target.closest('[data-s]'), m = e.target.closest('[data-m]'), del = e.target.closest('.tk-del');
         if (m) Timers.start(m.dataset.m * 60);
-        else if (z && del) { store.set('wavedos.cities.v1', cities().filter(x => x !== z.dataset.z)); draw(); }
+        else if (z && del) { store.set('hal.cities.v1', cities().filter(x => x !== z.dataset.z)); draw(); }
         else if (a) { const id = a.dataset.a, d = e.target.closest('[data-d]'), all = Timers.alarms(); if (del) Timers.saveAlarms(all.filter(x => x.id !== id)); else if (e.target.closest('.ck-on')) Timers.saveAlarms(all.map(x => x.id === id ? { ...x, on: !x.on, last: '' } : x)); else if (d) { const i = +d.dataset.d; Timers.saveAlarms(all.map(x => x.id === id ? { ...x, days: x.days?.includes(i) ? x.days.filter(y => y !== i) : [...(x.days || []), i] } : x)); } }
         else if (t) { if (del) Timers.remove(t.dataset.t); else if (e.target.closest('.ck-p')) Timers.toggle(t.dataset.t); }
         else if (s) {
@@ -231,14 +231,14 @@
         if (!shape) paint(p0);
       });
       const back = (a, b) => { if (!a.length || stop) return; b.push(snap()); g.putImageData(a.pop(), 0, 0); sync(); };
-      const save = () => window.WavedMenu.open([
+      const save = () => window.HalcyonMenu.open([
         { label: 'Download PNG', icon: ui('download'), action: () => cv.toBlob(b => { download(b, 'drawing.png'); dirty = false; }) },
         { label: 'Save to Files', icon: ui('folder'), action: () => {
-          const fs = window.WavedFS.load(); let n = 1; while (fs[`/Home/Media/Drawing ${n}.png`]) n++;
+          const fs = window.HalcyonFS.load(); let n = 1; while (fs[`/Home/Media/Drawing ${n}.png`]) n++;
           const data = cv.toDataURL('image/png'); fs[`/Home/Media/Drawing ${n}.png`] = { type: 'file', mime: 'image/png', dataUrl: data, size: Math.round(data.length * 0.75), mtime: Date.now() };
-          if (store.set('wavedos.fs.v1', fs)) { dirty = false; ST.emit('fs:change'); ST.toast(`Saved as Drawing ${n}.png`, { action: { label: 'Show', run: () => WM.open('files', { path: '/Home/Media' }) } }); }
+          if (store.set('hal.fs.v1', fs)) { dirty = false; ST.emit('fs:change'); ST.toast(`Saved as Drawing ${n}.png`, { action: { label: 'Show', run: () => WM.open('files', { path: '/Home/Media' }) } }); }
         } },
-        { label: 'Use as background', icon: ui('image'), action: () => cv.toBlob(async b => { ST.set({ wallpaper: 'custom', customWallpaper: await window.WavedWallpaper.storeUpload(b) }); }) }
+        { label: 'Use as background', icon: ui('image'), action: () => cv.toBlob(async b => { ST.set({ wallpaper: 'custom', customWallpaper: await window.HalcyonWallpaper.storeUpload(b) }); }) }
       ], 0, 0, { anchor: box.querySelector('[data-a=save]').getBoundingClientRect() });
       box.querySelector('.pt').addEventListener('click', async e => {
         const t = e.target.closest('.pt-tools [data-v]'), c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]')?.dataset.a;
@@ -265,8 +265,8 @@
   reg({
     id: 'weather', name: 'Weather', width: 520, height: 600,
     mount(box) {
-      let place = store.get('wavedos.weather.v1', null), seq = 0;
-      const f = () => store.get('wavedos.weather.f', /^en-US/i.test(navigator.language));
+      let place = store.get('hal.weather.v1', null), seq = 0;
+      const f = () => store.get('hal.weather.f', /^en-US/i.test(navigator.language));
       box.innerHTML = `<div class="wx"><form class="wx-top"><input type="text" class="wos-input" placeholder="Search for a city" autocomplete="off" aria-label="City"><button type="submit" class="wos-btn">Search</button><button type="button" class="wos-btn wx-u"></button></form><div class="wx-body"></div></div>`;
       const body = box.querySelector('.wx-body'), inp = box.querySelector('input'), ub = box.querySelector('.wx-u');
       const say = (t, retry) => { body.innerHTML = `<div class="tk-none">${esc(t)}${retry ? '<br><button type="button" class="wos-btn wx-re">Try again</button>' : ''}</div>`; };
@@ -294,11 +294,11 @@
           if (my !== seq) return;
           if (!d.results?.length) { say(`No city found for \u201c${q}\u201d. Check the spelling, or leave out the country.`); return; }
           body.innerHTML = `<div class="ck-list">${d.results.map((r, i) => `<button type="button" class="ck-row" data-i="${i}"><div><b>${esc(r.name)}</b><small>${esc([r.admin1, r.country].filter(Boolean).join(', '))}</small></div></button>`).join('')}</div>`;
-          body.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { const r = d.results[b.dataset.i]; place = { name: r.name, lat: r.latitude, lon: r.longitude }; store.set('wavedos.weather.v1', place); inp.value = ''; load(); }));
+          body.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { const r = d.results[b.dataset.i]; place = { name: r.name, lat: r.latitude, lon: r.longitude }; store.set('hal.weather.v1', place); inp.value = ''; load(); }));
         } catch { if (my === seq) say('Search didn\u2019t work. Check your connection and try again.'); }
       });
       body.addEventListener('click', e => { if (e.target.closest('.wx-re')) load(); });
-      ub.addEventListener('click', () => { store.set('wavedos.weather.f', !f()); load(); });
+      ub.addEventListener('click', () => { store.set('hal.weather.f', !f()); load(); });
       load();
       if (!place) setTimeout(() => inp.focus(), 60);
       return { cleanup() { seq++; } };
@@ -333,7 +333,7 @@
       const draw = () => {
         const ws = WM.getWindows(), key = ws.map(w => w.id + w.minimized + w.titleEl.textContent).join();
         if (key === prev) return; prev = key;
-        $('.av-list').innerHTML = ws.map(w => `<div class="ck-row" data-w="${esc(w.id)}"><span class="na-mini" data-app-id="${esc(w.app.id)}">${w.app.isWebApp ? window.WavedWebApps.renderAppIconHtml(w.app.webAppMeta) : w.app.id === 'webapps' ? ui('pin') : window.WavedIcons.app(w.app.id)}</span><div><b>${esc(w.titleEl.textContent)}</b><small>${w.minimized ? 'Minimized' : w.maximized ? 'Fullscreen' : `${w.el.offsetWidth} \u00d7 ${w.el.offsetHeight}`}</small></div>${w.id === win.id ? '' : '<button type="button" class="wos-btn" data-a="show">Show</button><button type="button" class="wos-btn wos-btn-danger" data-a="end">Close</button>'}</div>`).join('');
+        $('.av-list').innerHTML = ws.map(w => `<div class="ck-row" data-w="${esc(w.id)}"><span class="na-mini" data-app-id="${esc(w.app.id)}">${window.HalcyonIcons.app(w.app.id)}</span><div><b>${esc(w.titleEl.textContent)}</b><small>${w.minimized ? 'Minimized' : w.maximized ? 'Fullscreen' : `${w.el.offsetWidth} \u00d7 ${w.el.offsetHeight}`}</small></div>${w.id === win.id ? '' : '<button type="button" class="wos-btn" data-a="show">Show</button><button type="button" class="wos-btn wos-btn-danger" data-a="end">Close</button>'}</div>`).join('');
         $('.av-all').disabled = ws.length < 2;
       };
       $('.av-list').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('[data-w]').dataset.w, w = WM.getWindows().find(x => x.id === id); if (!w) return; if (b.dataset.a === 'end') WM.close(id); else w.minimized ? WM.restore(id) : WM.focus(id); });
@@ -345,26 +345,27 @@
   });
 
   /* ============================== Terminal: the built-in shell (used when no remote server is connected) ============================== */
-  const HELP = `Files     ls  cd  pwd  cat  tree  mkdir  touch  rm  mv  cp  echo text > file
-Halcyon   open <app>  apps  theme [name]  wallpaper [name]  clock  lock  neofetch
-Handy     task <text>  timer <minutes> [label]  calc <sum>  date  uptime  whoami  history  clear  exit`;
+  const CMD = [['Files', [['ls', 'list a folder'], ['cd folder', 'go into a folder'], ['cat file', 'show a file'], ['tree', 'everything inside'], ['mkdir name', 'make a folder'], ['touch name', 'make a file'], ['cp a b', 'copy'], ['mv a b', 'move or rename'], ['rm name', 'delete'], ['echo text > file', 'write to a file']]],
+    ['Halcyon', [['open app', 'open an app'], ['apps', 'list the apps'], ['theme name', 'change the colour'], ['wallpaper name', 'change the background'], ['clock style', 'change the clock'], ['lock', 'lock the screen'], ['neofetch', 'about this device']]],
+    ['Handy', [['task text', 'add a task'], ['timer 10 tea', 'start a timer'], ['calc 12*7', 'do a sum'], ['date', 'date and time'], ['history', 'what you typed'], ['clear', 'empty the screen'], ['exit', 'close']]]];
+  const help = () => CMD.map(([t, l]) => `\x1b[1m\x1b[97m${t}\x1b[0m\n` + l.map(([c, d]) => { const [a, ...b] = c.split(' '); return `  \x1b[96m${a}\x1b[0m \x1b[90m${b.join(' ')}\x1b[0m${' '.repeat(Math.max(1, 20 - c.length - (b.length ? 0 : 1)))}${d}`; }).join('\n')).join('\n\n') + '\n';
   const sh = {
-    HELP,
+    help,
     run(cmd, args, raw, io) {
-      const FS = window.WavedFS, st = io.st, p = t => io.print(t, 'out'), bad = t => { io.print(`${cmd}: ${t}`, 'err'); return true; };
+      const FS = window.HalcyonFS, st = io.st, p = t => io.print(t, 'out'), bad = t => { io.print(`${cmd}: ${t}`, 'err'); return true; };
       st.history.push(raw);
       const abs = x => { const s = !x || x === '~' ? '/Home' : x.startsWith('~/') ? '/Home/' + x.slice(2) : x.startsWith('/') ? x : st.cwd + '/' + x, o = []; s.split('/').forEach(k => { if (k === '..') o.pop(); else if (k && k !== '.') o.push(k); }); return '/' + o.join('/'); };
       const fs = FS.load(), name = x => x.split('/').pop(), isDir = x => x === '/' || fs[x]?.type === 'dir', kids = d => Object.keys(fs).filter(k => k.startsWith(d === '/' ? '/' : d + '/') && !k.slice(d === '/' ? 1 : d.length + 1).includes('/')).sort();
       const inside = d => Object.keys(fs).filter(k => k === d || k.startsWith(d + '/'));
-      const save = () => { const ok = store.set('wavedos.fs.v1', fs); ST.emit('fs:change'); return ok; };
+      const save = () => { const ok = store.set('hal.fs.v1', fs); ST.emit('fs:change'); return ok; };
       const parentOk = f => isDir(f.replace(/\/[^/]+$/, '') || '/');
-      const prompt = () => io.setPrompt(`guest@halcyon:${st.cwd === '/Home' ? '~' : st.cwd.replace(/^\/Home/, '~')}$`);
+      const prompt = () => io.setPrompt(`${io.me || 'guest'}@halcyon:${st.cwd === '/Home' ? '~' : st.cwd.replace(/^\/Home/, '~')}$`);
       const PROTECT = ['/Home', '/Trash', '/Home/Desktop', '/Home/Documents', '/Home/Downloads', '/Home/Media'];
       const flags = args.filter(a => /^-/.test(a)).join(''), a = args.filter(x => !/^-/.test(x));
       switch (cmd) {
         case 'pwd': p(st.cwd); return true;
         case 'cd': { const d = abs(a[0]); if (!isDir(d)) return bad(fs[d] ? `${a[0]} is a file` : `no folder called ${a[0]}`); st.cwd = d; prompt(); return true; }
-        case 'ls': { const d = abs(a[0] || '.'); if (!isDir(d)) return fs[d] ? (p(name(d)), true) : bad(`nothing called ${a[0]}`); const k = kids(d); if (k.length) p(k.map(x => /l/.test(flags) ? `${isDir(x) ? 'folder' : fmtBytes(fs[x].size || (fs[x].content || '').length)}`.padStart(9) + '  ' + name(x) : name(x) + (isDir(x) ? '/' : '')).join(/l/.test(flags) ? '\n' : '   ')); return true; }
+        case 'ls': { const d = abs(a[0] || '.'); if (!isDir(d)) return fs[d] ? (p(name(d)), true) : bad(`nothing called ${a[0]}`); const k = kids(d); const hue = x => isDir(x) ? `\x1b[1m\x1b[94m${name(x)}\x1b[0m` : /\.(html?|css|m?js|ts|json|py|sh)$/i.test(x) ? `\x1b[92m${name(x)}\x1b[0m` : fs[x].dataUrl ? `\x1b[95m${name(x)}\x1b[0m` : name(x); if (k.length && io.color) { const w = Math.min(28, Math.max(...k.map(x => name(x).length)) + 3), per = Math.max(1, Math.floor(88 / w)); io.color(/l/.test(flags) ? k.map(x => `\x1b[90m${(isDir(x) ? 'folder' : fmtBytes(fs[x].size || (fs[x].content || '').length)).padStart(9)}  ${new Date(fs[x].mtime || 0).toLocaleDateString(undefined, { month: 'short', day: '2-digit' })}\x1b[0m  ${hue(x)}`).join('\n') + '\n' : k.map((x, i) => hue(x) + ((i + 1) % per && i < k.length - 1 ? ' '.repeat(Math.max(2, w - name(x).length)) : '\n')).join('')); return true; } if (k.length) p(k.map(x => /l/.test(flags) ? `${isDir(x) ? 'folder' : fmtBytes(fs[x].size || (fs[x].content || '').length)}`.padStart(9) + '  ' + name(x) : name(x) + (isDir(x) ? '/' : '')).join(/l/.test(flags) ? '\n' : '   ')); return true; }
         case 'tree': { const walk = (d, pre) => { const k = kids(d); return k.flatMap((x, i) => [pre + (i === k.length - 1 ? '\u2514 ' : '\u251c ') + name(x) + (isDir(x) ? '/' : ''), ...(isDir(x) ? walk(x, pre + (i === k.length - 1 ? '  ' : '\u2502 ')) : [])]); }; const d = abs(a[0] || '.'); if (!isDir(d)) return bad('not a folder'); p([d, ...walk(d, '')].join('\n')); return true; }
         case 'cat': { if (!a.length) return bad('which file?'); for (const x of a) { const f = fs[abs(x)]; if (!f) return bad(`nothing called ${x}`); if (f.type === 'dir') return bad(`${x} is a folder`); if (f.dataUrl) return bad(`${x} isn\u2019t text. Open it in Files`); p(f.content || ''); } return true; }
         case 'mkdir': case 'touch': { if (!a.length) return bad('give it a name'); for (const x of a) { const f = abs(x); if (!parentOk(f)) return bad('that folder doesn\u2019t exist'); if (fs[f]) { if (cmd === 'mkdir') return bad(`${x} already exists`); fs[f].mtime = Date.now(); continue; } fs[f] = cmd === 'mkdir' ? { type: 'dir', mtime: Date.now() } : { type: 'file', mime: FS.mime(f), content: '', mtime: Date.now() }; } save(); return true; }

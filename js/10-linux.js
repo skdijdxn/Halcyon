@@ -1,5 +1,5 @@
 
-window.WavedLinux = (() => {
+window.HalcyonLinux = (() => {
   'use strict';
 
   const DEFAULT_WS = '';
@@ -12,7 +12,7 @@ window.WavedLinux = (() => {
   let activeCapture = null;
 
   function getWsUrl() {
-    const custom = (window.WavedState?.get?.('terminalWsUrl') || '').trim();
+    const custom = (window.HalcyonState?.get?.('terminalWsUrl') || '').trim();
     return /^wss:\/\//i.test(custom) ? custom : '';
   }
 
@@ -21,7 +21,7 @@ window.WavedLinux = (() => {
   }
 
   function getAuthHeaders() {
-    const tok = (window.WavedState?.get?.('terminalToken') || '').trim();
+    const tok = (window.HalcyonState?.get?.('terminalToken') || '').trim();
     const h = { 'Content-Type': 'application/json' };
     if (tok) h['X-Terminal-Token'] = tok;
     return h;

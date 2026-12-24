@@ -8,7 +8,7 @@ window.HalcyonUpdate = (() => {
   const MINE = window.__HAL_BUILD || '', EVERY = 5 * 60000, CODE = /\.(html?|js|css|json)$/i, LAZY = /\.(mp4|bin|wasm)$/i, ENTRY = 'index.html';
   const TYPES = { js: 'application/javascript', css: 'text/css', html: 'text/html', json: 'application/json', wasm: 'application/wasm', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', mp4: 'video/mp4', txt: 'text/plain' };
   const typeOf = p => TYPES[(/\.(\w+)$/.exec(p) || [])[1]?.toLowerCase()] || 'application/octet-stream';
-  const homeless = /^(about|blob):/.test(location.protocol), ST = () => window.WavedState;
+  const homeless = /^(about|blob):/.test(location.protocol), ST = () => window.HalcyonState;
   // the frame Halcyon sits in, when the page around it is ours to use
   const frame = (() => { try { const f = window.frameElement; return f && f.ownerDocument.defaultView ? f : null; } catch { return null; } })();
   const host = frame ? frame.ownerDocument.defaultView : window;
@@ -91,7 +91,7 @@ window.HalcyonUpdate = (() => {
       if (!kit) { if (location.protocol === 'blob:') return location.reload(); return swapIn({ html: ST().cleanHtml(), made: [] }); }
       let b; try { b = await build(null); } catch (e) { console.warn('[reopen]', e); b = await build(await manifest(`${online}version.json?t=${Date.now()}`)); }
       swapIn(b);
-    } catch (e) { console.warn('[reopen]', e); window.WavedDialog?.alert({ title: 'Open Halcyon again', message: 'Halcyon couldn\u2019t restart by itself. Close this window and open it again to finish.' }); }
+    } catch (e) { console.warn('[reopen]', e); window.HalcyonDialog?.alert({ title: 'Open Halcyon again', message: 'Halcyon couldn\u2019t restart by itself. Close this window and open it again to finish.' }); }
   }
 
   /* ---------- updates ---------- */

@@ -1,5 +1,5 @@
 
-window.WavedASCII = (() => {
+window.HalcyonASCII = (() => {
   'use strict';
 
   const FOURMAX = {
@@ -146,31 +146,31 @@ window.WavedASCII = (() => {
     const R = '\x1b[0m';
 
     const art = [
-      `${C}        .---.     .---.        ${R}`,
-      `${C}       /     \\   /     \\       ${R}`,
-      `${C}      |  .-.  \\ /  .-.  |      ${R}`,
-      `${C}   .-'| /   \\  X  /   \\ |'-.   ${R}`,
-      `${C} .'   |/     \\/ \\/     \\|   '. ${R}`,
-      `${C}(     X      (${W}${B} ● ${R}${C})      X     )${R}`,
-      `${C} '.   |\\     /\\ /\\     /|   .' ${R}`,
-      `${C}   '-'| \\   /  X  \\   / |'-'   ${R}`,
-      `${C}      |  '-'  / \\  '-'  |      ${R}`,
-      `${C}       \\     /   \\     /       ${R}`,
-      `${C}        '---'     '---'        ${R}`
+      `${C}                   ______      ${R}`,
+      `${C}                .-'      '.    ${R}`,
+      `${C}    _________.-'     ${W}o${C}     \\   ${R}`,
+      `${C}    '-.__                  |   ${R}`,
+      `${C}         '-.               |   ${R}`,
+      `${C}            '.             |   ${R}`,
+      `${C}              \\           /    ${R}`,
+      `${C}               |        .'     ${R}`,
+      `${C}              /      .-'       ${R}`,
+      `${C}            .'   _.-'          ${R}`,
+      `${C}           /__.-'              ${R}`
     ];
 
     const info = [
       `${B}${C}${user}${W}@${C}halcyon${R}`,
       `${D}────────────────────────────${R}`,
-      `${B}${C}OS${R}: ${W}Halcyon x86_64${R}`,
-      `${B}${C}Host${R}: ${W}Halcyon${R}`,
-      `${B}${C}Kernel${R}: ${W}Quantum 6.12.0-halcyon${R}`,
+      `${B}${C}OS${R}: ${W}Halcyon${R}`,
+      `${B}${C}Browser${R}: ${W}${/Edg\//.test(navigator.userAgent) ? 'Edge' : /Firefox/.test(navigator.userAgent) ? 'Firefox' : /Chrome/.test(navigator.userAgent) ? 'Chrome' : 'Safari'}${R}`,
+      `${B}${C}Version${R}: ${W}Halcyon ${window.HalcyonShell?.VERSION || ''}${R}`,
       `${B}${C}Uptime${R}: ${W}${uptime || '00:01'}${R}`,
-      `${B}${C}Shell${R}: ${W}bash 5.2${R}`,
+      `${B}${C}Shell${R}: ${W}Halcyon Shell${R}`,
       `${B}${C}DE${R}: ${W}Halcyon Glass${R}`,
-      `${B}${C}CPU${R}: ${W}Quantum Tunneling${R}`,
-      `${B}${C}GPU${R}: ${W}Quantum Tunneling${R}`,
-      `${B}${C}Memory${R}: ${W}Infinite${R}`,
+      `${B}${C}CPU${R}: ${W}${navigator.hardwareConcurrency || '?'} threads${R}`,
+      `${B}${C}Screen${R}: ${W}${screen.width} x ${screen.height}${R}`,
+      `${B}${C}Memory${R}: ${W}${navigator.deviceMemory ? navigator.deviceMemory + ' GB or more' : 'Unknown'}${R}`,
       ``,
       `\x1b[30m███\x1b[31m███\x1b[32m███\x1b[33m███\x1b[34m███\x1b[35m███\x1b[36m███\x1b[37m███${R}`
     ];

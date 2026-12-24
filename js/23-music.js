@@ -4,7 +4,7 @@
 
   const MONOCHROME_API = 'https://apiv2.monochrome.st/default';
   const MONOCHROME_INSTANCES_URL = 'https://monochrome.st/instances.json';
-  const PL_KEY = 'wavedos.music.playlists.v1';
+  const PL_KEY = 'hal.music.playlists.v1';
   // No credentials are bundled. Leave these empty (search falls back to the other sources), or fill in keys of your own.
   const TIDAL_CID = '';
   const TIDAL_CSEC = '';
@@ -37,7 +37,7 @@
     if (instancesLoaded) return;
     instancesLoaded = true;
     try {
-      const inst = await window.WavedNet.jsonSmart(MONOCHROME_INSTANCES_URL, 5000);
+      const inst = await window.HalcyonNet.jsonSmart(MONOCHROME_INSTANCES_URL, 5000);
       const keep = list => (Array.isArray(list) ? list : [])
         .map(u => String(u).replace(/\/+$/, ''))
         .filter(u => /^https?:\/\//i.test(u) && !DEAD_HOST_PATTERNS.test(u));
@@ -61,7 +61,7 @@
     if (tidalToken && Date.now() < tidalToken.exp) return tidalToken.val;
     if (!tidalTokenJob) {
       tidalTokenJob = (async () => {
-        const d = await window.WavedNet.jsonSmart('https://auth.tidal.com/v1/oauth2/token', 5000, {
+        const d = await window.HalcyonNet.jsonSmart('https://auth.tidal.com/v1/oauth2/token', 5000, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(TIDAL_CID + ':' + TIDAL_CSEC) },
           body: new URLSearchParams({ client_id: TIDAL_CID, client_secret: TIDAL_CSEC, grant_type: 'client_credentials' }).toString()
@@ -81,7 +81,7 @@
       const u = new URL('https://api.tidal.com' + path);
       u.searchParams.set('countryCode', 'US');
       for (const [k, v] of Object.entries(params)) if (v != null) u.searchParams.set(k, String(v));
-      return await window.WavedNet.jsonSmart(u.toString(), 5000, { headers: { Authorization: 'Bearer ' + tok } });
+      return await window.HalcyonNet.jsonSmart(u.toString(), 5000, { headers: { Authorization: 'Bearer ' + tok } });
     } catch { return null; }
   }
 
@@ -89,7 +89,7 @@
     await loadInstances();
     const hdrs = { Accept: 'application/json, */*', Origin: 'https://listen.tidal.com', Referer: 'https://listen.tidal.com/' };
     if (activeHifi && !deadHosts.has(activeHifi)) {
-      const fast = await window.WavedNet.jsonSmart(activeHifi + path, 4500, { headers: hdrs });
+      const fast = await window.HalcyonNet.jsonSmart(activeHifi + path, 4500, { headers: hdrs });
       if (fast && (fast.data || Array.isArray(fast) || fast.items || fast.OriginalTrackUrl)) return fast;
       activeHifi = '';
     }
@@ -97,7 +97,7 @@
     for (let i = 0; i < candidates.length; i += 3) {
       try {
         return await Promise.any(candidates.slice(i, i + 3).map(async base => {
-          const d = await window.WavedNet.jsonSmart(base + path, 5000, { headers: hdrs });
+          const d = await window.HalcyonNet.jsonSmart(base + path, 5000, { headers: hdrs });
           if (d && (d.data || Array.isArray(d) || d.items || d.OriginalTrackUrl)) { activeHifi = base; return d; }
           deadHosts.add(base);
           throw new Error('empty');
@@ -111,7 +111,7 @@
     await loadInstances();
     const hdrs = { Accept: 'application/json, */*', Origin: 'https://monochrome.st', Referer: 'https://monochrome.st/' };
     if (activeStream && !deadHosts.has(activeStream)) {
-      const fast = await window.WavedNet.jsonSmart(activeStream + path, 4500, { headers: hdrs });
+      const fast = await window.HalcyonNet.jsonSmart(activeStream + path, 4500, { headers: hdrs });
       if (fast && (fast.data || Array.isArray(fast) || fast.OriginalTrackUrl || fast.manifest)) return fast;
       activeStream = '';
     }
@@ -119,7 +119,7 @@
     for (let i = 0; i < candidates.length; i += 3) {
       try {
         return await Promise.any(candidates.slice(i, i + 3).map(async base => {
-          const d = await window.WavedNet.jsonSmart(base + path, 5500, { headers: hdrs });
+          const d = await window.HalcyonNet.jsonSmart(base + path, 5500, { headers: hdrs });
           if (d && (d.data || Array.isArray(d) || d.OriginalTrackUrl || d.manifest)) { activeStream = base; return d; }
           throw new Error('empty');
         }));
@@ -167,13 +167,13 @@
 
   async function resolveYtmVideoId(q) {
     const pickPiped = async () => {
-      const pd = await window.WavedNet.jsonSmart('https://api.piped.private.coffee/search?q=' + encodeURIComponent(q) + '&filter=music_songs', 4500);
+      const pd = await window.HalcyonNet.jsonSmart('https://api.piped.private.coffee/search?q=' + encodeURIComponent(q) + '&filter=music_songs', 4500);
       const hit = pd?.items?.find(x => x?.url?.includes('v='));
       if (!hit) throw new Error('no piped');
       return hit.url.split('v=')[1].split('&')[0];
     };
     const pickInv = async () => {
-      const d = await window.WavedNet.jsonWisp('https://yt.chocolatemoo53.com/api/v1/search?q=' + encodeURIComponent(q) + '&type=video', 6000);
+      const d = await window.HalcyonNet.jsonWisp('https://yt.chocolatemoo53.com/api/v1/search?q=' + encodeURIComponent(q) + '&type=video', 6000);
       const hit = Array.isArray(d) ? d.find(x => x?.videoId) : null;
       if (!hit) throw new Error('no inv');
       return hit.videoId;
@@ -184,7 +184,7 @@
   async function resolvePipedStream(vid) {
     try {
       return await Promise.any(PIPED_APIS.map(async base => {
-        const d = await window.WavedNet.jsonSmart(base + '/streams/' + encodeURIComponent(vid), 8000);
+        const d = await window.HalcyonNet.jsonSmart(base + '/streams/' + encodeURIComponent(vid), 8000);
         const list = (d?.audioStreams || []).filter(s => s?.url);
         const pick = list.find(s => /mp4|m4a/i.test(s.mimeType || '')) || list[0];
         if (pick?.url) return { url: pick.url };
@@ -197,7 +197,7 @@
     const hosts = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de'];
     for (const base of hosts) {
       try {
-        const d = await window.WavedNet.jsonSmart(base + '/api/v1/videos/' + encodeURIComponent(vid), 6500);
+        const d = await window.HalcyonNet.jsonSmart(base + '/api/v1/videos/' + encodeURIComponent(vid), 6500);
         const af = (d?.adaptiveFormats || []).filter(f => f && f.url && /^audio\//i.test(f.type || ''));
         if (!af.length) continue;
         af.sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
@@ -212,7 +212,7 @@
     try {
       const q = `${leadArtist(tr.artist || '')} ${cleanTrackName(tr.title || '')}`.trim();
       if (!q) return null;
-      const d = await window.WavedNet.jsonSmart(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=5&country=US`, 5000);
+      const d = await window.HalcyonNet.jsonSmart(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=5&country=US`, 5000);
       const tLow = cleanTrackName(tr.title || '').toLowerCase();
       const hits = (d?.results || []).filter(x => x && typeof x.previewUrl === 'string' && /^https?:/i.test(x.previewUrl));
       const best = hits.find(x => cleanTrackName(x.trackName || '').toLowerCase() === tLow) || hits[0];
@@ -339,7 +339,7 @@
   const VIDEO_HOSTS = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net', 'https://invidious.nerdvpn.de'], fullCache = new Map();
   async function fetchFullVideo(tr) {
     if (!tr?.title || tr.localId) return null; const { artist, title } = songOf(tr), dur = Number(tr.duration) || 0, key = flat(artist) + '|' + flat(title); if (fullCache.has(key)) return fullCache.get(key);
-    const q = encodeURIComponent(`${artist} ${title} official music video`), J = (u, ms) => window.WavedNet.jsonSmart(u, ms);
+    const q = encodeURIComponent(`${artist} ${title} official music video`), J = (u, ms) => window.HalcyonNet.jsonSmart(u, ms);
     const hit = list => { const v = list.slice(0, 12).filter(x => x.id && isVideoOf(x, artist, title, dur)); if (!v.length) throw new Error('none'); return dur ? v.sort((a, b) => Math.abs(a.length - dur) - Math.abs(b.length - dur))[0] : v[0]; };
     const find = [...PIPED_APIS.map(b => J(`${b}/search?q=${q}&filter=videos`, 7000).then(d => hit((d?.items || []).map(x => ({ id: (/v=([\w-]{11})/.exec(x.url || '') || [])[1], title: x.title, by: x.uploaderName, length: x.duration }))))), ...VIDEO_HOSTS.map(b => J(`${b}/api/v1/search?q=${q}&type=video`, 7000).then(d => hit((Array.isArray(d) ? d : []).map(x => ({ id: /^[\w-]{11}$/.test(x.videoId || '') ? x.videoId : '', title: x.title, by: x.author, length: x.lengthSeconds })))))];
     const v = await Promise.any(find).catch(() => null); if (!v) return null;
@@ -366,8 +366,8 @@
       const q1 = encodeURIComponent(`${artist} ${title}`.trim());
       const q2 = encodeURIComponent(artist || title);
       const [d1, d2] = await Promise.all([
-        window.WavedNet.jsonSmart(`https://itunes.apple.com/search?term=${q1}&entity=musicVideo&limit=8&country=US`, 6000),
-        artist ? window.WavedNet.jsonSmart(`https://itunes.apple.com/search?term=${q2}&entity=musicVideo&limit=8&country=US`, 6000) : Promise.resolve(null)
+        window.HalcyonNet.jsonSmart(`https://itunes.apple.com/search?term=${q1}&entity=musicVideo&limit=8&country=US`, 6000),
+        artist ? window.HalcyonNet.jsonSmart(`https://itunes.apple.com/search?term=${q2}&entity=musicVideo&limit=8&country=US`, 6000) : Promise.resolve(null)
       ]);
       const tLow = title.toLowerCase();
       const aLow = artist.toLowerCase();
@@ -431,7 +431,7 @@
     const tidy = x => cleanTrackName(x).replace(/\s*[\(\[][^)\]]*(free|download|dl|prod|out now|premiere|clip|visuali[sz]er|music|hq|hd|bootleg)[^)\]]*[\)\]]/gi, '').replace(/\s*\|\s*.*$/, '').replace(/\s+(prod\.?|ft\.?|feat\.?)\s.*$/i, '').replace(/^["\u201c]|["\u201d]$/g, '').trim();
     const pairs = [], put = (a, t) => { a = leadArtist(a || ''); t = tidy(t || ''); if (t && !pairs.some(p => p[0] === a && p[1] === t)) pairs.push([a, t]); };
     const dash = String(tr.title).split(/\s+[-\u2013\u2014]\s+/); if (dash.length > 1 && tr.provider === 'audius') { put(dash[0], dash.slice(1).join(' - ')); put(dash[1], dash[0]); } put(tr.artist, tr.title);
-    const flat = x => tidy(x).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), get = u => window.WavedNet.jsonSmart('https://lrclib.net/api/' + u, 12000);
+    const flat = x => tidy(x).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), get = u => window.HalcyonNet.jsonSmart('https://lrclib.net/api/' + u, 12000);
     const right = (x, [a, t]) => { if (!x || !(x.syncedLyrics || x.plainLyrics)) return 0; const xt = flat(x.trackName || x.name || ''), t2 = flat(t); if (!xt || !(xt === t2 || (Math.min(xt.length, t2.length) > 4 && (xt.includes(t2) || t2.includes(xt))))) return 0; const xa = flat(x.artistName || ''), a2 = flat(a), who = !!a2 && !!xa && (xa.includes(a2) || a2.includes(xa)), off = targetDur > 10 && x.duration > 10 ? Math.abs(x.duration - targetDur) : 99; if (!who && (off > 2.5 || xt !== t2)) return 0; return (who ? 40 : 0) + (xt === t2 ? 20 : 0) + (x.syncedLyrics && off < 12 ? 50 : 0) + Math.max(0, 40 - off * 4); };
     let hit = null, best = 0; const candidates = [];
     for (const pair of pairs) {
@@ -452,7 +452,7 @@
   }
 
   const audio = new Audio();
-  const PREFS = 'wavedos.music.prefs.v1', prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch { return {}; } })();
+  const PREFS = 'hal.music.prefs.v1', prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch { return {}; } })();
   audio.volume = Number.isFinite(prefs.volume) ? Math.max(0, Math.min(1, prefs.volume)) : 0.75;
 
   const audioMeter = (() => {
@@ -562,7 +562,7 @@
     },
     reloadPlaylists() {
       try { this.playlists = JSON.parse(localStorage.getItem(PL_KEY) || '[]'); } catch { this.playlists = []; }
-      window.WavedState?.emit?.('music:change', this.getState());
+      window.HalcyonState?.emit?.('music:change', this.getState());
     },
     syncTopbar() {
       const pill = document.getElementById('tb-music-pill');
@@ -596,13 +596,13 @@
       this.currentClips = [];
       this.clipIdx = 0;
       this.syncTopbar();
-      window.WavedState.emit('music:change');
-      window.WavedState.emit('music:track', tr);
+      window.HalcyonState.emit('music:change');
+      window.HalcyonState.emit('music:track', tr);
 
       const lyrGuard = setTimeout(() => {
         if (seq === this.seq && this.lyricsLoading) {
           this.lyricsLoading = false;
-          window.WavedState.emit('music:change');
+          window.HalcyonState.emit('music:change');
         }
       }, 15000);
       fetchLyricsData(tr).then(data => {
@@ -610,10 +610,10 @@
         if (seq !== this.seq) return;
         this.currentLyrics = data;
         this.lyricsLoading = false;
-        window.WavedState.emit('music:lyrics', { track: tr, ...data });
+        window.HalcyonState.emit('music:lyrics', { track: tr, ...data });
       }).catch(() => {
         clearTimeout(lyrGuard);
-        if (seq === this.seq) { this.lyricsLoading = false; window.WavedState.emit('music:lyrics', { track: tr, plain: '', synced: [] }); }
+        if (seq === this.seq) { this.lyricsLoading = false; window.HalcyonState.emit('music:lyrics', { track: tr, plain: '', synced: [] }); }
       });
 
       fetchMusicVideos(tr).then(clips => {
@@ -621,14 +621,14 @@
         const full = this.currentClips.filter(c => c.kind === 'full');
         this.currentClips = [...full, ...clips];
         this.clipIdx = 0;
-        window.WavedState.emit('music:clips', { track: tr, clips: this.currentClips });
+        window.HalcyonState.emit('music:clips', { track: tr, clips: this.currentClips });
       }).catch(() => { });
-      const st = window.WavedState.get('stage') || {};
+      const st = window.HalcyonState.get('stage') || {};
       if (st.background !== false && st.video !== false) fetchFullVideo(tr).then(v => {   // nothing is looked up when videos are switched off
         if (!v || seq !== this.seq) return;
         this.currentClips = [v, ...this.currentClips.filter(c => c.kind !== 'full')];
         this.clipIdx = 0;
-        window.WavedState.emit('music:clips', { track: tr, clips: this.currentClips });
+        window.HalcyonState.emit('music:clips', { track: tr, clips: this.currentClips });
       }).catch(() => { });
 
       const tryDirect = (url, withCors) => new Promise(res => {
@@ -658,13 +658,13 @@
       });
 
       const tryWispAudio = async (url) => {
-        if (!window.WavedNet.hasWisp()) return false;
+        if (!window.HalcyonNet.hasWisp()) return false;
         try {
           this.status = 'Proxying audio…';
-          window.WavedState.emit('music:change');
-          const r = await window.WavedNet.wisp(url, { lane: 'bulk', timeoutMs: 22000, maxAttempts: 2 });
+          window.HalcyonState.emit('music:change');
+          const r = await window.HalcyonNet.wisp(url, { lane: 'bulk', timeoutMs: 22000, maxAttempts: 2 });
           if (seq !== this.seq) return false;
-          const mime = window.WavedNet.mimeOf(r.headers, 'audio/mp4');
+          const mime = window.HalcyonNet.mimeOf(r.headers, 'audio/mp4');
           if (!/^text\/html/i.test(mime) && r.bytes && r.bytes.length > 2048) {
             tr.localUrl = URL.createObjectURL(new Blob([r.bytes], { type: mime }));
             audio.crossOrigin = 'anonymous';
@@ -683,7 +683,7 @@
           tr.streamUrl = '';
           tr.localUrl = '';
           this.status = `Retrying stream (${attempt + 1}/3)…`;
-          window.WavedState.emit('music:change');
+          window.HalcyonState.emit('music:change');
         }
         const cand = await resolveStream(tr, attempt);
         if (seq !== this.seq) return;
@@ -703,9 +703,9 @@
       if (seq !== this.seq) return;
       this.loading = false;
       this.status = ok ? '' : 'Couldn\u2019t play this song';
-      if (ok) this.fails = 0; else if (++this.fails < 3 && this.queue.length > 1 && this.repeat !== 'one') { window.WavedState.toast(`Couldn\u2019t play \u201c${tr.title}\u201d. Skipping it.`); setTimeout(() => { if (seq === this.seq) this.next(true); }, 900); }
+      if (ok) this.fails = 0; else if (++this.fails < 3 && this.queue.length > 1 && this.repeat !== 'one') { window.HalcyonState.toast(`Couldn\u2019t play \u201c${tr.title}\u201d. Skipping it.`); setTimeout(() => { if (seq === this.seq) this.next(true); }, 900); }
       this.syncTopbar();
-      window.WavedState.emit('music:change');
+      window.HalcyonState.emit('music:change');
     },
     toggle() {
       if (this.idx < 0 && this.queue.length) return this.playIndex(0);
@@ -713,7 +713,7 @@
       if (audio.paused) audio.play().catch(() => { });
       else audio.pause();
       this.syncTopbar();
-      window.WavedState.emit('music:change');
+      window.HalcyonState.emit('music:change');
     },
     // auto: the song ended by itself, so stop at the end of the list unless repeating
     next(auto = false) {
@@ -726,7 +726,7 @@
       if (this.idx + 1 >= n && auto && this.repeat === 'off') return this.stopAtEnd();
       return this.playIndex((this.idx + 1) % n);
     },
-    stopAtEnd() { audio.pause(); this.syncTopbar(); window.WavedState.emit('music:change'); },
+    stopAtEnd() { audio.pause(); this.syncTopbar(); window.HalcyonState.emit('music:change'); },
     prev() {
       const n = this.queue.length; if (!n) return;
       if (audio.currentTime > 4) return this.seek(0);
@@ -736,12 +736,12 @@
     seek(sec) {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         audio.currentTime = Math.max(0, Math.min(audio.duration, sec));
-        window.WavedState.emit('music:seek', audio.currentTime);
+        window.HalcyonState.emit('music:seek', audio.currentTime);
       }
     },
     setVolume(v) {
       audio.volume = Math.max(0, Math.min(1, Number(v) || 0)); this.savePrefs();
-      window.WavedState.emit('music:change');
+      window.HalcyonState.emit('music:change');
     },
     async loadAlbum(alb) {
       let d = await hifiGet('/album/?id=' + encodeURIComponent(alb.id));
@@ -779,16 +779,16 @@
       fetchLyricsData(tr, realDur).then(data => {
         if (seqSnap !== engine.seq) return;
         engine.currentLyrics = data;
-        window.WavedState.emit('music:lyrics', { track: tr, ...data });
+        window.HalcyonState.emit('music:lyrics', { track: tr, ...data });
       }).catch(() => { });
     }
   });
-  audio.addEventListener('play', () => { engine.loading = false; engine.syncTopbar(); window.WavedState.emit('music:change'); });
-  audio.addEventListener('playing', () => { engine.loading = false; engine.syncTopbar(); window.WavedState.emit('music:change'); });
-  audio.addEventListener('loadeddata', () => window.WavedState.emit('music:change'));
-  audio.addEventListener('waiting', () => window.WavedState.emit('music:change'));
-  audio.addEventListener('seeked', () => { engine.loading = false; window.WavedState.emit('music:seek', audio.currentTime); });
-  audio.addEventListener('pause', () => { engine.syncTopbar(); window.WavedState.emit('music:change'); });
+  audio.addEventListener('play', () => { engine.loading = false; engine.syncTopbar(); window.HalcyonState.emit('music:change'); });
+  audio.addEventListener('playing', () => { engine.loading = false; engine.syncTopbar(); window.HalcyonState.emit('music:change'); });
+  audio.addEventListener('loadeddata', () => window.HalcyonState.emit('music:change'));
+  audio.addEventListener('waiting', () => window.HalcyonState.emit('music:change'));
+  audio.addEventListener('seeked', () => { engine.loading = false; window.HalcyonState.emit('music:seek', audio.currentTime); });
+  audio.addEventListener('pause', () => { engine.syncTopbar(); window.HalcyonState.emit('music:change'); });
   audio.addEventListener('error', () => {
 
     const tr = engine.queue[engine.idx];
@@ -811,7 +811,7 @@
     }
 
     if (!tracks.length) {
-      const itd = await window.WavedNet.jsonSmart(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=24&country=US`, 6000);
+      const itd = await window.HalcyonNet.jsonSmart(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=24&country=US`, 6000);
       if (Array.isArray(itd?.results)) {
         tracks = itd.results.filter(x => x?.trackName).map(x => ({
           id: 'it-' + String(x.trackId || Math.random().toString(36).slice(2)),
@@ -840,9 +840,9 @@
   const Home = (() => {
     const AUD = 'https://api.audius.co/v1', BACK = 'https://discoveryprovider.audius.co/v1', APP = 'app_name=Halcyon', KEEP = 20 * 60e3, cache = new Map();
     const aud = t => !t || !t.id || !t.title || t.is_delete || t.is_stream_gated || t.is_unlisted || t.is_streamable === false ? null : { id: 'au-' + t.id, provider: 'audius', title: t.title, artist: t.user?.name || 'Unknown', albumId: '', albumTitle: '', duration: Number(t.duration) || 0, art: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '', artBig: t.artwork?.['1000x1000'] || '', streamUrl: '', homeUrl: `${AUD}/tracks/${encodeURIComponent(t.id)}/stream?${APP}` };
-    const list = async path => { for (const b of [AUD, BACK]) { const d = await window.WavedNet.jsonSmart(`${b}${path}${path.includes('?') ? '&' : '?'}${APP}`, 9000).catch(() => null); const l = (d?.data || []).map(aud).filter(Boolean); if (l.length) return l; } return []; };
+    const list = async path => { for (const b of [AUD, BACK]) { const d = await window.HalcyonNet.jsonSmart(`${b}${path}${path.includes('?') ? '&' : '?'}${APP}`, 9000).catch(() => null); const l = (d?.data || []).map(aud).filter(Boolean); if (l.length) return l; } return []; };
     const top = async () => {
-      const d = await window.WavedNet.jsonSmart('https://itunes.apple.com/us/rss/topsongs/limit=30/json', 9000).catch(() => null);
+      const d = await window.HalcyonNet.jsonSmart('https://itunes.apple.com/us/rss/topsongs/limit=30/json', 9000).catch(() => null);
       return (d?.feed?.entry || []).map(e => { const l = [].concat(e.link || []).find(x => /audio/.test(x?.attributes?.type || '')), im = [].concat(e['im:image'] || []).pop(); return !l ? null : { id: 'ap-' + (e.id?.attributes?.['im:id'] || e.id?.label), provider: 'preview', title: e['im:name']?.label || '', artist: e['im:artist']?.label || '', albumId: '', albumTitle: '', duration: 30, art: String(im?.label || '').replace(/\/\d+x\d+bb/, '/400x400bb'), streamUrl: '', homeUrl: l.attributes.href }; }).filter(x => x && x.title);
     };
     const ROWS = [
@@ -868,7 +868,7 @@
     const url = (k, blob) => { if (!blob) return ''; if (!urls.has(k)) urls.set(k, URL.createObjectURL(blob)); return urls.get(k); };
     const drop = id => { for (const k of [id, id + ':pic']) if (urls.has(k)) { const u = urls.get(k); urls.delete(k); setTimeout(() => URL.revokeObjectURL(u), 1500); } };
     const toTrack = r => ({ id: 'up-' + r.id, localId: r.id, title: r.title, artist: r.artist || 'Your upload', albumTitle: r.album || '', duration: r.duration || 0, art: url(r.id + ':pic', r.pic), size: r.size || 0, cloud: !!r.cloud, here: !!r.blob });
-    const changed = () => window.WavedState.emit('music:uploads');
+    const changed = () => window.HalcyonState.emit('music:uploads');
 
     // title, artist and picture from the file itself (ID3 in MP3s, the covr atom in M4As)
     async function tags(file) {
@@ -898,7 +898,7 @@
       if (busy.has(id)) return; const r = await tx('readonly', s => s.get(id)); if (!r?.blob || !mine(r) || r.cloud) return;
       busy.set(id, 0.01); changed();
       try {
-        const c = await A().upload(r.blob, { lid: r.id, title: String(r.title).slice(0, 200), artist: String(r.artist || '').slice(0, 200), album: String(r.album || '').slice(0, 200), duration: r.duration || 0, type: r.type, size: r.size, at: r.at }, p => { busy.set(id, p); window.WavedState.emit('music:upload', { id, p }); });
+        const c = await A().upload(r.blob, { lid: r.id, title: String(r.title).slice(0, 200), artist: String(r.artist || '').slice(0, 200), album: String(r.album || '').slice(0, 200), duration: r.duration || 0, type: r.type, size: r.size, at: r.at }, p => { busy.set(id, p); window.HalcyonState.emit('music:upload', { id, p }); });
         const now = await tx('readonly', s => s.get(id)); if (!now) await A().remove(c.slot); else await tx('readwrite', s => s.put({ ...now, cloud: c }));
       } finally { busy.delete(id); cloudAt = 0; changed(); }
     }
@@ -922,7 +922,7 @@
         let r = null; try { r = await tx('readonly', s => s.get(id)); } catch { }
         if (r?.blob && mine(r)) return url(id, r.blob);
         const c = (await cloud()).find(x => x.lid === id); if (!c) return '';
-        engine.status = 'Getting your song\u2026'; window.WavedState.emit('music:change');
+        engine.status = 'Getting your song\u2026'; window.HalcyonState.emit('music:change');
         const blob = await A().download(c.slot, c.f, c.n, c.type), t = await tags(blob); r = { id, title: c.title, artist: c.artist, album: c.album, duration: c.duration, type: c.type, size: blob.size, at: c.at, blob, pic: t.pic || null, owner: me(), cloud: { slot: c.slot, f: c.f, n: c.n } };
         await tx('readwrite', s => s.put(r)).catch(() => { }); if (r.pic) tr.art = url(id + ':pic', r.pic); changed(); return url(id, blob);
       },
@@ -944,7 +944,7 @@
       this.syncTopbar();
     } else if (i < this.idx) this.idx--;
     this.queue.splice(i, 1);
-    window.WavedState.emit('music:change', this.getState?.());
+    window.HalcyonState.emit('music:change', this.getState?.());
   };
   // remove an uploaded song everywhere: the library, the queue and every playlist
   async function deleteUpload(localId) {
@@ -953,10 +953,10 @@
     engine.playlists.forEach(pl => { const n = pl.tracks.length; pl.tracks = pl.tracks.filter(t => t.localId !== localId); if (pl.tracks.length !== n) changed = true; });
     if (changed) engine.savePl();
     await Uploads.remove(localId);
-    window.WavedState.emit('music:change');
+    window.HalcyonState.emit('music:change');
   }
 
-  window.WavedMusic = {
+  window.HalcyonMusic = {
     audio,
     uploads: Uploads,
     deleteUpload,
@@ -964,10 +964,10 @@
     fmtTime,
     play: (list, i) => engine.play(list, i),
     // after the song that's playing, or at the end
-    enqueue(tr, nextUp) { const t = { ...tr }; if (nextUp && engine.idx >= 0) engine.queue.splice(engine.idx + 1, 0, t); else engine.queue.push(t); window.WavedState.emit('music:change'); },
-    move(from, to) { const cur = engine.queue[engine.idx], [t] = engine.queue.splice(from, 1); if (!t) return; engine.queue.splice(to, 0, t); engine.idx = engine.queue.indexOf(cur); window.WavedState.emit('music:change'); },
+    enqueue(tr, nextUp) { const t = { ...tr }; if (nextUp && engine.idx >= 0) engine.queue.splice(engine.idx + 1, 0, t); else engine.queue.push(t); window.HalcyonState.emit('music:change'); },
+    move(from, to) { const cur = engine.queue[engine.idx], [t] = engine.queue.splice(from, 1); if (!t) return; engine.queue.splice(to, 0, t); engine.idx = engine.queue.indexOf(cur); window.HalcyonState.emit('music:change'); },
     get playlists() { return engine.playlists; },
-    setPlaylists(l) { engine.playlists = l; engine.savePl(); window.WavedState.emit('music:playlists'); },
+    setPlaylists(l) { engine.playlists = l; engine.savePl(); window.HalcyonState.emit('music:playlists'); },
     removeAt: i => engine.removeAt(i),
     getState() {
       const track = engine.queue[engine.idx] || null;
@@ -996,13 +996,13 @@
     setClipIndex(i) {
       if (!engine.currentClips.length) return;
       engine.clipIdx = ((i % engine.currentClips.length) + engine.currentClips.length) % engine.currentClips.length;
-      window.WavedState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips, clipIdx: engine.clipIdx });
+      window.HalcyonState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips, clipIdx: engine.clipIdx });
     },
     dropClip(url) {   // a video that won't play makes way for the next one
       const i = engine.currentClips.findIndex(c => c.url === url); if (i < 0) return;
       const gone = engine.currentClips[i]; if (gone.kind === 'full') for (const [k, v] of fullCache) if (v === gone) fullCache.delete(k);
       engine.currentClips = engine.currentClips.filter(c => c !== gone); if (engine.clipIdx >= i) engine.clipIdx = Math.max(0, engine.clipIdx - (engine.clipIdx > i ? 1 : 0)); if (engine.clipIdx >= engine.currentClips.length) engine.clipIdx = 0;
-      window.WavedState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips });
+      window.HalcyonState.emit('music:clips', { track: engine.queue[engine.idx], clips: engine.currentClips });
     },
     fetchMusicVideos,
     toggle: () => engine.toggle(),
@@ -1012,8 +1012,8 @@
     seek: sec => engine.seek(sec),
     setVolume: v => engine.setVolume(v),
     reloadPlaylists: () => engine.reloadPlaylists(),
-    toggleShuffle() { engine.shuffle = !engine.shuffle; engine.played = []; engine.savePrefs(); window.WavedState.emit('music:change'); },
-    toggleLoop() { engine.repeat = { off: 'all', all: 'one', one: 'off' }[engine.repeat]; engine.savePrefs(); window.WavedState.emit('music:change'); },
+    toggleShuffle() { engine.shuffle = !engine.shuffle; engine.played = []; engine.savePrefs(); window.HalcyonState.emit('music:change'); },
+    toggleLoop() { engine.repeat = { off: 'all', all: 'one', one: 'off' }[engine.repeat]; engine.savePrefs(); window.HalcyonState.emit('music:change'); },
     search: q => searchCatalog(q),   // finds songs; the queue only changes when one is played
     openAlbum: alb => engine.loadAlbum(alb),
     getLyrics: tr => fetchLyricsData(tr),
@@ -1025,7 +1025,7 @@
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession, set = (a, f) => { try { ms.setActionHandler(a, f); } catch { } }; let shown = '';
     set('play', () => { if (audio.paused) engine.toggle(); }); set('pause', () => { if (!audio.paused) engine.toggle(); }); set('nexttrack', () => engine.next()); set('previoustrack', () => engine.prev()); set('seekto', e => engine.seek(e.seekTime)); set('seekforward', () => engine.seek(audio.currentTime + 10)); set('seekbackward', () => engine.seek(audio.currentTime - 10));
-    window.WavedState.on('music:change', () => {
+    window.HalcyonState.on('music:change', () => {
       const t = engine.queue[engine.idx], k = t ? t.id + t.title + t.art : ''; try { ms.playbackState = !t ? 'none' : audio.paused ? 'paused' : 'playing'; } catch { }
       if (k === shown) return; shown = k; ms.metadata = t ? new MediaMetadata({ title: t.title, artist: t.artist, album: t.albumTitle || '', artwork: t.art ? [{ src: t.art }] : [] }) : null;
     });

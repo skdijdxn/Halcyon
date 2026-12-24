@@ -46,7 +46,7 @@
     });
   }
 
-  window.WavedWM.registerApp({
+  window.HalcyonWM.registerApp({
     id: 'settings',
     name: 'Settings',
     short: 'Settings',
@@ -54,9 +54,9 @@
     width: 860,
     height: 590,
     mount(container, win, opts = {}) {
-      const I = window.WavedIcons;
+      const I = window.HalcyonIcons;
       let activeTab = opts.tab || 'theme';
-      const wispLatencies = window.__WAVED_WISP_LATENCIES instanceof Map ? window.__WAVED_WISP_LATENCIES : new Map();
+      const wispLatencies = window.__HALCYON_WISP_LATENCIES instanceof Map ? window.__HALCYON_WISP_LATENCIES : new Map();
 
       container.innerHTML = `
         <div class="app-split">
@@ -85,7 +85,7 @@
       }
 
       function renderPane() {
-        const st = window.WavedState.get();
+        const st = window.HalcyonState.get();
         const keepScroll = paneEl.scrollTop;
         requestAnimationFrame(() => { if (shownTab === activeTab && keepScroll) paneEl.scrollTop = keepScroll; });
         paneEl.innerHTML = '';
@@ -99,7 +99,7 @@
               <div class="set-row set-row-col">
                 <div class="set-label">Colour</div>
                 <div class="na-themes">
-                  ${window.WavedState.THEMES.map(t => `<button type="button" data-theme-id="${t.id}" class="${st.themeId === t.id ? 'active' : ''}" style="--c:${t.acc};--b:${t.bg}"><i></i><span>${t.name}</span></button>`).join('')}
+                  ${window.HalcyonState.THEMES.map(t => `<button type="button" data-theme-id="${t.id}" class="${st.themeId === t.id ? 'active' : ''}" style="--c:${t.acc};--b:${t.bg}"><i></i><span>${t.name}</span></button>`).join('')}
                   <label class="${st.themeId === 'custom' ? 'active' : ''}" style="--c:${escA(st.customAccent || '#ff7ab6')};--b:#101014"><i></i><span>Custom</span><input type="color" class="s-accent" value="${escA(st.customAccent || '#ff7ab6')}" /></label>
                 </div>
               </div>
@@ -191,50 +191,50 @@
             </div>
           `;
 
-          paneEl.querySelectorAll('[data-theme-id]').forEach(b => b.addEventListener('click', () => { window.WavedState.set({ themeId: b.dataset.themeId }); renderPane(); }));
+          paneEl.querySelectorAll('[data-theme-id]').forEach(b => b.addEventListener('click', () => { window.HalcyonState.set({ themeId: b.dataset.themeId }); renderPane(); }));
           paneEl.querySelector('.s-accent').addEventListener('input', e => {
-            window.WavedState.set({ themeId: 'custom', customAccent: e.target.value });
+            window.HalcyonState.set({ themeId: 'custom', customAccent: e.target.value });
             paneEl.querySelectorAll('.na-themes .active').forEach(x => x.classList.remove('active'));
             e.target.parentElement.classList.add('active');
             e.target.parentElement.style.setProperty('--c', e.target.value);
           });
-          paneEl.querySelector('.s-season').addEventListener('click', () => { window.WavedState.set({ holiday: st.holiday === 'auto' ? 'none' : 'auto' }); renderPane(); });
+          paneEl.querySelector('.s-season').addEventListener('click', () => { window.HalcyonState.set({ holiday: st.holiday === 'auto' ? 'none' : 'auto' }); renderPane(); });
           const grid = paneEl.querySelector('.wp-grid');
           paneEl.querySelector('.s-wp-pick').addEventListener('click', () => window.HalcyonVideo.openPicker());
           const qn = paneEl.querySelector('.s-wpq-now'), qs = () => { qn.textContent = window.HalcyonVideo.describe(); }; qs(); setTimeout(() => qn.isConnected && qs(), 1500);
-          window.WavedState.WALLPAPERS.forEach(wp => {
+          window.HalcyonState.WALLPAPERS.forEach(wp => {
             const card = document.createElement('div');
             card.className = 'wp-card' + (st.wallpaper === wp.id ? ' active' : '');
             card.innerHTML = `<div class="wp-swatch" style="background:${wp.preview}"></div><div class="wp-label">${wp.name}</div>${wp.kind === 'video' ? `<span class="wp-live">${window.HalcyonVideo.label(wp.max)}</span>` : ''}`;
             window.HalcyonVideo.hoverPreview(card, wp);
-            card.addEventListener('click', () => { window.WavedState.set({ wallpaper: wp.id }); renderPane(); });
+            card.addEventListener('click', () => { window.HalcyonState.set({ wallpaper: wp.id }); renderPane(); });
             grid.appendChild(card);
           });
 
           paneEl.querySelectorAll('.set-seg[data-field] button').forEach(b => {
             b.addEventListener('click', () => {
               const field = b.parentElement.dataset.field;
-              window.WavedState.set({ [field]: field === 'clock24h' ? b.dataset.val === 'true' : b.dataset.val });
+              window.HalcyonState.set({ [field]: field === 'clock24h' ? b.dataset.val === 'true' : b.dataset.val });
               renderPane();
             });
           });
-          paneEl.querySelector('.s-font').addEventListener('change', e => window.WavedState.set({ font: e.target.value }));
-          paneEl.querySelector('.s-live-glass').addEventListener('click', () => { window.WavedState.set({ liveGlass: !st.liveGlass }); renderPane(); });
-          paneEl.querySelector('.s-anim').addEventListener('click', () => { window.WavedState.set({ animations: !st.animations }); renderPane(); });
-          paneEl.querySelector('.s-toggle-clk').addEventListener('click', () => { window.WavedState.set({ showDesktopClock: !st.showDesktopClock }); renderPane(); });
+          paneEl.querySelector('.s-font').addEventListener('change', e => window.HalcyonState.set({ font: e.target.value }));
+          paneEl.querySelector('.s-live-glass').addEventListener('click', () => { window.HalcyonState.set({ liveGlass: !st.liveGlass }); renderPane(); });
+          paneEl.querySelector('.s-anim').addEventListener('click', () => { window.HalcyonState.set({ animations: !st.animations }); renderPane(); });
+          paneEl.querySelector('.s-toggle-clk').addEventListener('click', () => { window.HalcyonState.set({ showDesktopClock: !st.showDesktopClock }); renderPane(); });
           const urlIn = paneEl.querySelector('.s-wp-url'), fileIn = paneEl.querySelector('.s-wp-file');
           paneEl.querySelector('.s-wp-apply').addEventListener('click', () => {
             const u = urlIn.value.trim();
-            if (u) { window.WavedState.set({ wallpaper: 'custom', customWallpaper: u }); renderPane(); }
+            if (u) { window.HalcyonState.set({ wallpaper: 'custom', customWallpaper: u }); renderPane(); }
           });
           paneEl.querySelector('.s-wp-upload').addEventListener('click', () => fileIn.click());
           fileIn.addEventListener('change', () => {
             const f = fileIn.files?.[0];
             if (!f) return;
-            window.WavedWallpaper.storeUpload(f).then(ref => {
-              window.WavedState.set({ wallpaper: 'custom', customWallpaper: ref });
+            window.HalcyonWallpaper.storeUpload(f).then(ref => {
+              window.HalcyonState.set({ wallpaper: 'custom', customWallpaper: ref });
               renderPane();
-            }).catch(() => window.WavedState.toast('That file couldn\u2019t be saved. Try a smaller one.', { title: 'Background' }));
+            }).catch(() => window.HalcyonState.toast('That file couldn\u2019t be saved. Try a smaller one.', { title: 'Background' }));
           });
         }
 
@@ -243,9 +243,9 @@
         }
 
         else if (activeTab === 'proxy') {
-          const wispUrls = (window.__wavedStandalone?.getWispPool?.() || (Array.isArray(window.__WAVED_WISP_URLS) ? window.__WAVED_WISP_URLS : []));
-          const activeWisp = window.__wavedStandalone?.getWispUrl?.() || '';
-          const engines = window.WavedState.SEARCH_ENGINES;
+          const wispUrls = (window.__halcyonStandalone?.getWispPool?.() || (Array.isArray(window.__HALCYON_WISP_URLS) ? window.__HALCYON_WISP_URLS : []));
+          const activeWisp = window.__halcyonStandalone?.getWispUrl?.() || '';
+          const engines = window.HalcyonState.SEARCH_ENGINES;
           const exp = {
             riptide: false, membrane: true, blockWebRtc: true, stripReferer: false, spoofTz: false, verboseLogs: false,
             ...(st.expFlags || {}), blockWebRtc: true
@@ -260,7 +260,7 @@
           ];
 
           paneEl.innerHTML = `
-            <div class="set-title">Proxy & Wisp</div>
+            <div class="set-title">Browser and proxy</div>
             <div class="set-group">
               <div class="set-row">
                 <div><div class="set-label">Search Engine</div><div class="set-sub">Default search in Browser</div></div>
@@ -304,17 +304,13 @@
               </div>
             </div>
 
+            <div class="set-title" style="margin-top:16px;">Relay server</div>
             <div class="set-group">
+              <div class="set-row"><div><div class="set-label">Pick the fastest by itself</div><div class="set-sub">Pages reach you through a relay. These are free, public and run by other people. The one you use can see your IP address and which sites you open, but not what\u2019s on pages that use https.</div></div><button type="button" class="wos-btn s-wisp-auto">${st.wispUrl ? 'Off' : 'On'}</button></div>
               <div class="set-row set-row-col">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <div>
-                    <div class="set-label">Manual Wisp Server</div>
-                    <div class="set-sub">No third-party servers are bundled or scanned. Only connect to a server you trust; its operator can see your IP and proxy traffic.</div>
-                  </div>
-                </div>
                 <div class="wisp-list"></div>
                 <div style="display:flex;gap:8px;margin-top:4px;">
-                  <input type="text" class="wos-input s-wisp-custom" style="flex:1;" placeholder="wss://custom-wisp-server/" />
+                  <input type="text" class="wos-input s-wisp-custom" style="flex:1;" placeholder="Your own server: wss://" />
                   <button type="button" class="wos-btn wos-btn-primary s-wisp-use">Use</button>
                 </div>
               </div>
@@ -339,53 +335,48 @@
               return;
             }
             wispUrls.forEach(u => {
-              const row = document.createElement('div');
-              row.className = 'wisp-row' + (u === activeWisp ? ' active' : '');
-              const ms = wispLatencies.get(u);
-              const badge = ms === undefined ? '—' : ms < 0 ? 'offline' : `${ms}ms`;
-              row.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${u.replace(/^wss?:\/\//, '')}</span><span style="color:${ms > 0 ? 'var(--ok)' : ms < 0 ? 'var(--err)' : 'var(--tx-3)'}">${badge}</span>`;
-              row.addEventListener('click', () => {
-                window.__WAVED_WISP_URL = u;
-                window.WavedState.set({ wispUrl: u });
-                window.WavedState.toast('Switched Wisp server');
-                renderPane();
-              });
+              const row = document.createElement('button'), known = (window.__halcyonStandalone?.relays || []).find(r => r.url === u), ms = wispLatencies.get(u);
+              row.type = 'button'; row.className = 'wisp-row' + (u === (st.wispUrl || activeWisp) ? ' active' : ''); row.style.textAlign = 'left';
+              row.innerHTML = '<span><b></b><small></small></span><span></span>'; row.querySelector('b').textContent = known?.name || 'Your server'; row.querySelector('small').textContent = u.replace(/^wss?:\/\//, '').replace(/\/$/, '') + (known && known.by !== known.name ? `, by ${known.by}` : ''); row.lastChild.textContent = ms === undefined ? '' : ms < 0 ? 'No answer' : `${ms} ms`; row.lastChild.style.color = ms > 0 ? 'var(--ok)' : 'var(--err)';
+              row.addEventListener('click', () => { window.__halcyonStandalone?.setWispUrl?.(u); window.HalcyonState.set({ wispUrl: u }); window.HalcyonState.toast(`Using ${known?.name || 'your server'}`); renderPane(); });
               listEl.appendChild(row);
             });
           };
           renderWispList();
+          paneEl.querySelector('.s-wisp-auto').addEventListener('click', () => { if (st.wispUrl) { window.HalcyonState.set({ wispUrl: '' }); window.__halcyonStandalone?.autoWisp?.(); } else { window.HalcyonState.set({ wispUrl: activeWisp }); window.__halcyonStandalone?.setWispUrl?.(activeWisp); } renderPane(); });
+          Promise.all(wispUrls.filter(u => !wispLatencies.has(u)).map(u => new Promise(res => { const t = performance.now(); let w; const end = ms => { clearTimeout(k); wispLatencies.set(u, ms); try { w?.close(); } catch { } res(); }, k = setTimeout(() => end(-1), 5000); try { w = new WebSocket(u); w.onopen = () => end(Math.round(performance.now() - t)); w.onerror = () => end(-1); } catch { end(-1); } }))).then(l => { if (l.length && listEl.isConnected) renderWispList(); });
 
           paneEl.querySelector('.s-wisp-use').addEventListener('click', () => {
             const u = paneEl.querySelector('.s-wisp-custom').value.trim();
-            if (!/^wss:\/\//i.test(u)) return window.WavedState.toast('Must start with wss://');
+            if (!/^wss:\/\//i.test(u)) return window.HalcyonState.toast('Must start with wss://');
             // Selecting a server is an explicit user action. It will receive your connection IP.
-            window.__wavedStandalone?.setWispUrl?.(u);
-            window.__WAVED_WISP_URL = u;
-            window.WavedState.set({ wispUrl: u });
+            window.__halcyonStandalone?.setWispUrl?.(u);
+            window.__HALCYON_WISP_URL = u;
+            window.HalcyonState.set({ wispUrl: u });
             renderPane();
           });
-          paneEl.querySelector('.s-eng').addEventListener('change', e => window.WavedState.set({ searchEngine: e.target.value }));
-          paneEl.querySelector('.s-ua').addEventListener('change', e => { window.WavedState.set({ userAgent: e.target.value }); renderPane(); });
-          paneEl.querySelector('.s-ua-custom').addEventListener('change', e => window.WavedState.set({ customUserAgent: e.target.value.trim() }));
-          paneEl.querySelector('.s-adb').addEventListener('click', () => { window.WavedState.set({ adblock: !st.adblock }); renderPane(); });
-          paneEl.querySelector('.s-pop').addEventListener('click', () => { window.WavedState.set({ catchPopups: !st.catchPopups }); renderPane(); });
-          paneEl.querySelector('.s-hold').addEventListener('click', () => { window.WavedState.set({ holdTabs: !st.holdTabs }); renderPane(); });
+          paneEl.querySelector('.s-eng').addEventListener('change', e => window.HalcyonState.set({ searchEngine: e.target.value }));
+          paneEl.querySelector('.s-ua').addEventListener('change', e => { window.HalcyonState.set({ userAgent: e.target.value }); renderPane(); });
+          paneEl.querySelector('.s-ua-custom').addEventListener('change', e => window.HalcyonState.set({ customUserAgent: e.target.value.trim() }));
+          paneEl.querySelector('.s-adb').addEventListener('click', () => { window.HalcyonState.set({ adblock: !st.adblock }); renderPane(); });
+          paneEl.querySelector('.s-pop').addEventListener('click', () => { window.HalcyonState.set({ catchPopups: !st.catchPopups }); renderPane(); });
+          paneEl.querySelector('.s-hold').addEventListener('click', () => { window.HalcyonState.set({ holdTabs: !st.holdTabs }); renderPane(); });
           paneEl.querySelectorAll('.s-exp-btn').forEach(b => {
             b.addEventListener('click', () => {
               const k = b.dataset.exp;
               if (k === 'blockWebRtc') return;
               const nextExp = { ...exp, [k]: !exp[k] };
-              window.WavedState.set({ expFlags: nextExp });
+              window.HalcyonState.set({ expFlags: nextExp });
               renderPane();
             });
           });
           paneEl.querySelectorAll('.set-seg button').forEach(b => {
-            b.addEventListener('click', () => { window.WavedState.set({ [b.parentElement.dataset.field]: b.dataset.val }); renderPane(); });
+            b.addEventListener('click', () => { window.HalcyonState.set({ [b.parentElement.dataset.field]: b.dataset.val }); renderPane(); });
           });
         }
 
         else if (activeTab === 'cloaking') {
-          const presets = window.WavedState.CLOAK_PRESETS;
+          const presets = window.HalcyonState.CLOAK_PRESETS;
           paneEl.innerHTML = `
             <div class="set-title">Tab Cloaking</div>
             <div class="set-group">
@@ -435,33 +426,33 @@
             </div>
           `;
           paneEl.querySelector('.s-cloak').addEventListener('change', e => {
-            window.WavedState.set({ cloakPreset: e.target.value, cloakTitle: '', cloakIcon: '' });
-            window.WavedState.toast('Tab cloak updated');
+            window.HalcyonState.set({ cloakPreset: e.target.value, cloakTitle: '', cloakIcon: '' });
+            window.HalcyonState.toast('Tab cloak updated');
             renderPane();
           });
           paneEl.querySelector('.s-csave').addEventListener('click', () => {
-            window.WavedState.set({ cloakTitle: paneEl.querySelector('.s-ctitle').value.trim(), cloakIcon: paneEl.querySelector('.s-cicon').value.trim() });
-            window.WavedState.toast('Custom cloak applied');
+            window.HalcyonState.set({ cloakTitle: paneEl.querySelector('.s-ctitle').value.trim(), cloakIcon: paneEl.querySelector('.s-cicon').value.trim() });
+            window.HalcyonState.toast('Custom cloak applied');
           });
           paneEl.querySelectorAll('.s-auto-cloak button').forEach(b => {
             b.addEventListener('click', () => {
-              window.WavedState.set({ autoCloakMode: b.dataset.val });
-              window.WavedState.toast(b.dataset.val === 'off' ? 'Auto cloak turned off' : `Auto cloak set to ${b.dataset.val === 'blob' ? 'Blob' : 'about:blank'}`);
+              window.HalcyonState.set({ autoCloakMode: b.dataset.val });
+              window.HalcyonState.toast(b.dataset.val === 'off' ? 'Auto cloak turned off' : `Auto cloak set to ${b.dataset.val === 'blob' ? 'Blob' : 'about:blank'}`);
               renderPane();
             });
           });
-          paneEl.querySelector('.s-blank').addEventListener('click', () => window.WavedState.openInAboutBlank());
-          paneEl.querySelector('.s-blob').addEventListener('click', () => window.WavedState.openInBlob());
+          paneEl.querySelector('.s-blank').addEventListener('click', () => window.HalcyonState.openInAboutBlank());
+          paneEl.querySelector('.s-blob').addEventListener('click', () => window.HalcyonState.openInBlob());
           const pBtn = paneEl.querySelector('.s-pkey');
           pBtn.addEventListener('click', () => {
             pBtn.textContent = 'Press key…';
-            const rec = ev => { ev.preventDefault(); window.removeEventListener('keydown', rec, true); if (ev.key !== 'Escape') window.WavedState.set({ panicKey: ev.key }); renderPane(); };
+            const rec = ev => { ev.preventDefault(); window.removeEventListener('keydown', rec, true); if (ev.key !== 'Escape') window.HalcyonState.set({ panicKey: ev.key }); renderPane(); };
             window.addEventListener('keydown', rec, true);
           });
-          paneEl.querySelector('.s-pclr').addEventListener('click', () => { window.WavedState.set({ panicKey: '' }); renderPane(); });
+          paneEl.querySelector('.s-pclr').addEventListener('click', () => { window.HalcyonState.set({ panicKey: '' }); renderPane(); });
           paneEl.querySelector('.s-psave').addEventListener('click', () => {
-            window.WavedState.set({ panicRedirect: paneEl.querySelector('.s-predir').value.trim() || 'https://www.google.com' });
-            window.WavedState.toast('Redirect saved');
+            window.HalcyonState.set({ panicRedirect: paneEl.querySelector('.s-predir').value.trim() || 'https://www.google.com' });
+            window.HalcyonState.toast('Redirect saved');
           });
         }
 
@@ -469,25 +460,25 @@
           paneEl.innerHTML = `
             <div class="set-title">Halcyon AI</div>
             <div class="set-group">
+              <div class="set-row"><div><div class="set-label">Runs on Surge</div><div class="set-sub">Surge is Itsuki\u2019s Chat Hub\u2019s own AI. No key or sign-up. Everyone shares its daily limit, and your messages go through its server to Groq, which runs the models.</div></div><span class="dim s-ai-up">Checking\u2026</span></div>
+              <div class="set-row"><div class="set-label">Model</div><select class="chat-select s-ai-model">${window.HalcyonAI.MODELS.map(m => `<option value="${m.id}" ${m.id === window.HalcyonAI.model ? 'selected' : ''}>${m.label}</option>`).join('')}</select></div>
               <div class="set-row set-row-col">
-                <div><div class="set-label">Gemini API key</div><div class="set-sub">Needed for Halcyon AI. Kept in this browser only, and left out of backups.</div></div>
-                <input type="password" class="wos-input s-ai-key" placeholder="AIza…" value="${escA(st.aiApiKey)}" autocomplete="new-password" />
-              </div>
-              <div class="set-row set-row-col">
-                <div class="set-label">System Prompt</div>
+                <div><div class="set-label">Instructions</div><div class="set-sub">What the AI should always keep in mind. Leave it empty for the usual behaviour.</div></div>
                 <textarea class="wos-input s-ai-inst" style="height:80px;padding:8px 10px;resize:vertical;">${escA(st.aiInstructions)}</textarea>
               </div>
               <div class="set-row"><span></span><button type="button" class="wos-btn wos-btn-primary s-ai-save">Save</button></div>
             </div>
           `;
+          window.HalcyonAI.test().then(r => { const n = paneEl.querySelector('.s-ai-up'); if (n) { n.textContent = !r.ok ? 'Can\u2019t reach it' : r.backup ? 'Working (backup server)' : 'Working'; n.style.color = r.ok ? 'var(--ok)' : 'var(--err)'; } });
+          paneEl.querySelector('.s-ai-model').addEventListener('change', e => window.HalcyonState.set({ aiModel: e.target.value }));
           paneEl.querySelector('.s-ai-save').addEventListener('click', () => {
-            window.WavedState.set({ aiApiKey: paneEl.querySelector('.s-ai-key').value.trim(), aiInstructions: paneEl.querySelector('.s-ai-inst').value.trim() });
-            window.WavedState.toast('Saved');
+            window.HalcyonState.set({ aiInstructions: paneEl.querySelector('.s-ai-inst').value.trim() });
+            window.HalcyonState.toast('Saved');
           });
         }
 
         else if (activeTab === 'data') {
-          const sessStats = window.__wavedStandalone?.getSessionStats?.() || { cookies: 0, domains: 0 };
+          const sessStats = window.__halcyonStandalone?.getSessionStats?.() || { cookies: 0, domains: 0 };
           const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
           paneEl.innerHTML = `
             <div class="set-title" style="margin-top:4px;">Privacy &amp; Local Data</div>
@@ -529,7 +520,7 @@
           `;
 
           paneEl.querySelector('.s-sess-exp')?.addEventListener('click', () => {
-            const data = window.__wavedStandalone?.exportSession?.() || { v: 1, cookies: [], storage: {} };
+            const data = window.__halcyonStandalone?.exportSession?.() || { v: 1, cookies: [], storage: {} };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'halcyon-session.json'; a.click(); URL.revokeObjectURL(a.href);
           });
@@ -539,20 +530,20 @@
             const f = sessFile.files?.[0];
             if (!f) return;
             try {
-              const res = window.__wavedStandalone?.importSession?.(JSON.parse(await f.text())) || { cookies: 0 };
-              window.WavedState.toast(`Imported ${res.cookies || 0} cookies`);
+              const res = window.__halcyonStandalone?.importSession?.(JSON.parse(await f.text())) || { cookies: 0 };
+              window.HalcyonState.toast(`Imported ${res.cookies || 0} cookies`);
               renderPane();
-            } catch { window.WavedState.toast('Invalid session file'); }
+            } catch { window.HalcyonState.toast('Invalid session file'); }
           });
           paneEl.querySelector('.s-sess-clr')?.addEventListener('click', async () => {
-            if (!(await window.WavedDialog.confirm({ title: 'Clear Browser Session', message: 'This signs you out of every site you opened in the Halcyon browser.', okText: 'Clear', danger: true }))) return;
-            window.__wavedStandalone?.clearSession?.();
-            window.WavedState.toast('Browser cookies & session cleared');
+            if (!(await window.HalcyonDialog.confirm({ title: 'Clear Browser Session', message: 'This signs you out of every site you opened in the Halcyon browser.', okText: 'Clear', danger: true }))) return;
+            window.__halcyonStandalone?.clearSession?.();
+            window.HalcyonState.toast('Browser cookies & session cleared');
             renderPane();
           });
 
           paneEl.querySelector('.s-exp')?.addEventListener('click', () => {
-            const blob = new Blob([window.WavedState.exportData()], { type: 'application/json' });
+            const blob = new Blob([window.HalcyonState.exportData()], { type: 'application/json' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'halcyon-backup.json'; a.click(); URL.revokeObjectURL(a.href);
           });
           const impF = paneEl.querySelector('.s-imp-file');
@@ -561,19 +552,19 @@
             const f = impF.files?.[0];
             if (!f) return;
             const rd = new FileReader();
-            rd.onload = () => { try { window.WavedState.importData(String(rd.result || '')); window.WavedState.toast('Backup imported'); renderPane(); } catch { window.WavedState.toast('Invalid JSON'); } };
+            rd.onload = () => { try { window.HalcyonState.importData(String(rd.result || '')); window.HalcyonState.toast('Backup imported'); renderPane(); } catch { window.HalcyonState.toast('Invalid JSON'); } };
             rd.readAsText(f);
           });
           paneEl.querySelector('.s-clr-g')?.addEventListener('click', async () => {
-            if (!(await window.WavedDialog.confirm({ title: 'Clear Game Saves', message: 'Your saved game progress and favourites will be deleted. This can\u2019t be undone.', okText: 'Delete', danger: true }))) return;
-            window.WavedState.clearData('wavedos.g');
-            window.WavedState.toast('Cleared game cache & saves');
+            if (!(await window.HalcyonDialog.confirm({ title: 'Clear Game Saves', message: 'Your saved game progress and favourites will be deleted. This can\u2019t be undone.', okText: 'Delete', danger: true }))) return;
+            window.HalcyonState.clearData('hal.g');
+            window.HalcyonState.toast('Cleared game cache & saves');
           });
 
-          paneEl.querySelector('.s-lock').addEventListener('click', () => window.WavedState.emit('os:lock'));
+          paneEl.querySelector('.s-lock').addEventListener('click', () => window.HalcyonState.emit('os:lock'));
           paneEl.querySelector('.s-reset').addEventListener('click', async () => {
-            if (!(await window.WavedDialog.confirm({ title: 'Reset Preferences', message: 'Put every setting back to its default? This also removes your saved AI key. Notes, files, playlists and pinned web apps stay.', okText: 'Reset', danger: true }))) return;
-            window.WavedState.resetAll(); renderPane();
+            if (!(await window.HalcyonDialog.confirm({ title: 'Reset Preferences', message: 'Put every setting back to its default? This also removes your saved AI key. Notes, files, playlists and pinned web apps stay.', okText: 'Reset', danger: true }))) return;
+            window.HalcyonState.resetAll(); renderPane();
           });
         }
       }
