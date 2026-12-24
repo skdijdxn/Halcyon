@@ -133,5 +133,5 @@ window.HalcyonUpdate = (() => {
     if (frame && kit) try { new MutationObserver(quietLauncher).observe(host.document.body, { childList: true }); } catch { }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return Object.freeze({ reopen, check, build: MINE });
+  return Object.freeze({ reopen, check, build: MINE, online });
 })();

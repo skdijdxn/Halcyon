@@ -73,9 +73,21 @@
 
   /* ---------- connection: the SDK is only loaded once an account is used, so a guest never contacts Firebase ---------- */
   let startP = null;
+  // Opened from the launcher, this file is a copy that belongs to the launcher's tab. If that tab closes or reloads in the first seconds the copy is gone,
+  // so the file is then taken straight from where Halcyon is hosted. The same second try helps a website after a dropped connection.
+  async function loadSDK() {
+    const FILE = 'js/vendor-firebase.js', add = f => { const s = document.createElement('script'); f(s); document.head.appendChild(s); };
+    if (await new Promise(r => add(s => { s.onload = () => r(!!window.HalcyonFB); s.onerror = () => r(false); s.src = FILE; }))) return;
+    const home = window.HalcyonUpdate?.online || String(document.baseURI).replace('/refs/heads/', '/');
+    for (let i = 0; i < 3 && !window.HalcyonFB; i++) {
+      if (i) await new Promise(r => setTimeout(r, 800 * i));
+      try { const r = await late(fetch(new URL(FILE, home).href + (i ? '?t=' + Date.now() : '')), 20000); if (r.ok) { const code = await late(r.text(), 20000); add(s => { s.textContent = code; }); } } catch (e) { console.warn('[account]', e); }
+    }
+    if (!window.HalcyonFB) throw new AcctError('net', 'Couldn\u2019t download the account system. Check your connection, then try again.');
+  }
   const start = () => startP || (startP = (async () => {
     if (!C?.subtle) throw new AcctError('secure', 'Accounts need a secure (https) page.');
-    if (!window.HalcyonFB) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/vendor-firebase.js'; s.onload = res; s.onerror = () => rej(new AcctError('net', 'Couldn\u2019t load the account system.')); document.head.appendChild(s); });
+    if (!window.HalcyonFB) await loadSDK();
     F = window.HalcyonFB.start(CONFIG); await F.ready(); return F;
   })().catch(e => { startP = null; throw e; }));
   const at = p => `v1/${hint.uid}/${p}`;

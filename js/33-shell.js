@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '10.1';
+  const VERSION = '10.1.1';
   const ST = () => window.HalcyonState;
   const WM = () => window.HalcyonWM;
   const ui = n => window.HalcyonIcons.ui(n);
